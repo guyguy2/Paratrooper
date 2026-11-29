@@ -1,6 +1,9 @@
 package com.happypuppy.paratrooper
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -19,7 +22,13 @@ class AndroidLauncher : AndroidApplication() {
             useCompass = false
             useImmersiveMode = false
         }
-        initialize(ParatrooperTacticalGdxGame(readBuildInfo()), config)
+        initialize(
+            ParatrooperTacticalGdxGame(
+                buildInfo = readBuildInfo(),
+                onRateApp = { openPlayStore() },
+            ),
+            config,
+        )
     }
 
     private fun configureEdgeToEdgeDarkSystemBars() {
@@ -37,6 +46,32 @@ class AndroidLauncher : AndroidApplication() {
                     View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 )
+        }
+    }
+
+    private fun openPlayStore() {
+        runOnUiThread {
+            val marketIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse(ParatrooperTacticalGdxGame.playStoreMarketUri(packageName)),
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                startActivity(marketIntent)
+            } catch (_: ActivityNotFoundException) {
+                val webIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(ParatrooperTacticalGdxGame.playStoreWebUrl(packageName)),
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                try {
+                    startActivity(webIntent)
+                } catch (_: ActivityNotFoundException) {
+                    // No Play Store or browser installed; ignore safely.
+                }
+            }
         }
     }
 

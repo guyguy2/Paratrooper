@@ -84,21 +84,22 @@ class TacticalHudAndModals(
     val gameOverMenuBtn = HitRect(278f, 288f, 154f, 50f)
 
     // Option A Settings modal with grouped cards and dedicated Close (X) + Done
-    val settingsCard = HitRect(60f, 86f, 420f, 758f)
-    val settingsCloseBtn = HitRect(414f, 780f, 48f, 48f)
-    val settingsAudioCard = HitRect(80f, 622f, 380f, 120f)
-    val settingsSoundRow = HitRect(80f, 682f, 380f, 60f)
-    val settingsHapticsRow = HitRect(80f, 622f, 380f, 60f)
-    val settingsDisplayCard = HitRect(80f, 462f, 380f, 120f)
-    val settingsMotionRow = HitRect(80f, 522f, 380f, 60f)
-    val settingsFpsRow = HitRect(80f, 462f, 380f, 60f)
-    val settingsAboutCard = HitRect(80f, 186f, 380f, 236f)
+    val settingsCard = HitRect(60f, 86f, 420f, 770f)
+    val settingsCloseBtn = HitRect(414f, 792f, 48f, 48f)
+    val settingsAudioCard = HitRect(80f, 642f, 380f, 112f)
+    val settingsSoundRow = HitRect(80f, 698f, 380f, 56f)
+    val settingsHapticsRow = HitRect(80f, 642f, 380f, 56f)
+    val settingsDisplayCard = HitRect(80f, 490f, 380f, 112f)
+    val settingsMotionRow = HitRect(80f, 546f, 380f, 56f)
+    val settingsFpsRow = HitRect(80f, 490f, 380f, 56f)
+    val settingsAboutCard = HitRect(80f, 186f, 380f, 264f)
+    val settingsRateRow = HitRect(80f, 242f, 380f, 56f)
     val settingsResetBestRow = HitRect(80f, 186f, 380f, 56f)
     val settingsDoneBtn = HitRect(108f, 108f, 324f, 52f)
 
     private val versionPillText = "Version ${buildInfo.versionName} (${buildInfo.versionCode})"
-    private val versionPillRect = HitRect(98f, 352f, 174f, 26f)
-    private val trustPillRect = HitRect(98f, 316f, 272f, 26f)
+    private val versionPillRect = HitRect(98f, 378f, 174f, 26f)
+    private val trustPillRect = HitRect(98f, 342f, 272f, 26f)
     private val wavePillRect = HitRect(204f, 0f, 112f, 32f)
     private val upgradePillRect = HitRect(204f, 0f, 112f, 24f)
 
@@ -634,8 +635,9 @@ class TacticalHudAndModals(
 
         // Inset row dividers
         shapes.color = GameUiPalette.BORDER_SUBTLE
-        shapes.rect(96f, 682f, 348f, 1.2f)
-        shapes.rect(96f, 522f, 348f, 1.2f)
+        shapes.rect(96f, 698f, 348f, 1.2f)
+        shapes.rect(96f, 546f, 348f, 1.2f)
+        shapes.rect(96f, 298f, 348f, 1.2f)
         shapes.rect(96f, 242f, 348f, 1.2f)
 
         // Real tactile pill toggle switches (non-color-only state cues)
@@ -644,31 +646,37 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawToggleSwitch(shapes, 418f, settingsMotionRow.centerY, effectiveReduced, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawToggleSwitch(shapes, 418f, settingsFpsRow.centerY, showFps, GameUiPalette.ACCENT_PRIMARY)
 
+        // Rate Us star + chevron icons
+        GameUiPrimitives.drawStarIcon(shapes, 412f, settingsRateRow.centerY, 8.5f, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawChevronRightIcon(shapes, 434f, settingsRateRow.centerY, GameUiPalette.TEXT_SECONDARY)
+
         // Bottom DONE primary CTA
         GameUiPrimitives.drawButtonFilled(shapes, settingsDoneBtn, GameUiPalette.ACCENT_PRIMARY, TacticalUiTokens.RADIUS_MD)
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawLeftText(batch, font, "SETTINGS", 84f, 818f, 1.42f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "SETTINGS", 84f, 830f, 1.42f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "X", settingsCloseBtn.centerX, settingsCloseBtn.centerY, 1.15f, GameUiPalette.TEXT_PRIMARY)
 
         // Section 1: AUDIO & FEEDBACK
-        GameUiPrimitives.drawLeftText(batch, font, "AUDIO & FEEDBACK", 84f, 768f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "AUDIO & FEEDBACK", 84f, 778f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, "Sound Effects", 98f, settingsSoundRow.centerY + 11f, 1.04f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, "Haptics", 98f, settingsHapticsRow.centerY + 11f, 1.04f, GameUiPalette.TEXT_PRIMARY)
 
         // Section 2: ACCESSIBILITY & DISPLAY
-        GameUiPrimitives.drawLeftText(batch, font, "ACCESSIBILITY & DISPLAY", 84f, 608f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "ACCESSIBILITY & DISPLAY", 84f, 626f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
         val motionLabel = if (systemReducedMotion) "Reduced Motion (OS)" else "Reduced Motion"
         GameUiPrimitives.drawLeftText(batch, font, motionLabel, 98f, settingsMotionRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, "Show FPS Counter", 98f, settingsFpsRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
 
         // Section 3: ABOUT & DATA
-        GameUiPrimitives.drawLeftText(batch, font, "ABOUT & DATA", 84f, 448f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Paratrooper", 98f, 412f, 1.08f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "ABOUT & DATA", 84f, 474f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "Paratrooper", 98f, 436f, 1.08f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, versionPillText, versionPillRect.centerX, versionPillRect.centerY, 0.82f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", trustPillRect.centerX, trustPillRect.centerY, 0.82f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawLeftText(batch, font, "HappyPuppyApps", 98f, 298f, 0.88f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, "HappyPuppyApps", 98f, 328f, 0.88f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, "Rate Us", 98f, settingsRateRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawRightText(batch, font, layout, "Play Store", 394f, settingsRateRow.centerY + 10f, 0.86f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawLeftText(batch, font, "Reset High Score", 98f, settingsResetBestRow.centerY + 11f, 1.02f, GameUiPalette.ACCENT_DANGER)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", settingsDoneBtn.centerX, settingsDoneBtn.centerY, 1.22f, GameUiPalette.DARK_INK)

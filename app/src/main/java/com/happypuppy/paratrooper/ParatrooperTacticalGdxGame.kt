@@ -28,6 +28,7 @@ import com.happypuppy.paratrooper.ui.TacticalRenderer
 
 class ParatrooperTacticalGdxGame(
     private val buildInfo: AppBuildInfo,
+    private val onRateApp: () -> Unit = {},
 ) : ApplicationAdapter() {
 
     private lateinit var camera: OrthographicCamera
@@ -289,6 +290,10 @@ class ParatrooperTacticalGdxGame(
                     showFps = !showFps
                     savePreferences()
                 }
+                hudAndModals.settingsRateRow.contains(x, y) -> {
+                    audioJuice.hapticTap(12)
+                    onRateApp()
+                }
                 hudAndModals.settingsResetBestRow.contains(x, y) -> {
                     confirmAction = ConfirmAction.RESET_BEST
                 }
@@ -543,5 +548,13 @@ class ParatrooperTacticalGdxGame(
         batch.dispose()
         font.dispose()
         audioJuice.dispose()
+    }
+
+    companion object {
+        internal fun playStoreMarketUri(packageName: String): String =
+            "market://details?id=$packageName"
+
+        internal fun playStoreWebUrl(packageName: String): String =
+            "https://play.google.com/store/apps/details?id=$packageName"
     }
 }

@@ -1,5 +1,7 @@
 package com.happypuppy.paratrooper.ui
 
+import com.happypuppy.paratrooper.ParatrooperTacticalGdxGame
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -74,6 +76,7 @@ class TacticalUxGuardTest {
             "settingsHapticsRow" to hud.settingsHapticsRow,
             "settingsMotionRow" to hud.settingsMotionRow,
             "settingsFpsRow" to hud.settingsFpsRow,
+            "settingsRateRow" to hud.settingsRateRow,
             "settingsResetBestRow" to hud.settingsResetBestRow,
             "settingsDoneBtn" to hud.settingsDoneBtn,
         )
@@ -99,6 +102,29 @@ class TacticalUxGuardTest {
         for (card in cards) {
             assertTrue("Modal card width ${card.w} exceeds ${TacticalUiTokens.CARD_MAX_W}", card.w <= TacticalUiTokens.CARD_MAX_W)
         }
+
+        // Settings Rate Us row sits cleanly above Reset High Score inside About card
+        assertTrue(
+            "settingsRateRow must sit inside settingsAboutCard",
+            hud.settingsRateRow.y >= hud.settingsAboutCard.y &&
+                hud.settingsRateRow.y + hud.settingsRateRow.h <= hud.settingsAboutCard.y + hud.settingsAboutCard.h,
+        )
+        assertTrue(
+            "settingsRateRow must not overlap settingsResetBestRow",
+            hud.settingsRateRow.y >= hud.settingsResetBestRow.y + hud.settingsResetBestRow.h,
+        )
+    }
+
+    @Test
+    fun `playStoreLinksUseExpectedPackageFormat`() {
+        assertEquals(
+            "market://details?id=com.happypuppy.paratrooper",
+            ParatrooperTacticalGdxGame.playStoreMarketUri("com.happypuppy.paratrooper"),
+        )
+        assertEquals(
+            "https://play.google.com/store/apps/details?id=com.happypuppy.paratrooper",
+            ParatrooperTacticalGdxGame.playStoreWebUrl("com.happypuppy.paratrooper"),
+        )
     }
 
     @Test

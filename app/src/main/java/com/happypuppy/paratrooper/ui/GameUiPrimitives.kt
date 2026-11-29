@@ -264,6 +264,35 @@ object GameUiPrimitives {
         }
     }
 
+    fun drawChevronRightIcon(shapes: ShapeRenderer, cx: Float, cy: Float, color: Color) {
+        shapes.color = color
+        shapes.triangle(
+            cx + 5f, cy,
+            cx - 4f, cy + 7f,
+            cx - 4f, cy - 7f,
+        )
+    }
+
+    fun drawStarIcon(shapes: ShapeRenderer, cx: Float, cy: Float, outerRadius: Float, color: Color) {
+        shapes.color = color
+        val innerRadius = outerRadius * 0.44f
+        val step = (PI / 5.0).toFloat()
+        val startAngle = (PI / 2.0).toFloat()
+        for (i in 0 until 5) {
+            val outerAngle = startAngle + i * 2f * step
+            val leftInnerAngle = outerAngle - step
+            val rightInnerAngle = outerAngle + step
+            val ox = cx + cos(outerAngle) * outerRadius
+            val oy = cy + sin(outerAngle) * outerRadius
+            val lx = cx + cos(leftInnerAngle) * innerRadius
+            val ly = cy + sin(leftInnerAngle) * innerRadius
+            val rx = cx + cos(rightInnerAngle) * innerRadius
+            val ry = cy + sin(rightInnerAngle) * innerRadius
+            shapes.triangle(cx, cy, lx, ly, ox, oy)
+            shapes.triangle(cx, cy, ox, oy, rx, ry)
+        }
+    }
+
     fun drawCenteredText(
         batch: SpriteBatch,
         font: BitmapFont,
