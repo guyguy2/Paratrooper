@@ -1,0 +1,24 @@
+# Gradle & Kotlin build artifacts
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Extracted libGDX native .so files (auto-populated by :app:copyAndroidNatives)
+app/src/main/jniLibs/
+
+# Local environment & signing secrets
+local.properties
+*.keystore
+*.jks
+keystore.properties
+google-services.json
+*service-account*.json
+
+# IDE & OS files
+.idea/
+*.iml
+.DS_Store
+captures/
+*.hprof
+*.log
