@@ -1234,7 +1234,7 @@ class TacticalEngine(
         const val MAX_AIM_ANGLE = (MAX_AIM_DEG * PI / 180.0).toFloat()
         const val DEFAULT_AIM_RAD = (PI / 2.0).toFloat()
 
-        const val BASE_FIRE_RATE = 5.5f
+        const val BASE_FIRE_RATE = 2.5f
         const val BULLET_SPEED = 760f
         const val BULLET_RADIUS = 4.5f
         const val AMMO_COST = 0

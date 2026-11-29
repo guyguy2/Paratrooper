@@ -109,8 +109,9 @@ class TacticalEngineTest {
     }
 
     @Test
-    fun `rapidFireCooldownMatches5Point5ShotsPerSecond`() {
+    fun `baseFireRateMatches2Point5ShotsPerSecond`() {
         val engine = newPlayingEngine()
+        assertEquals(0.4f, engine.effectiveFireInterval, eps)
         var shotsFired = 0
         engine.setFiring(true)
         repeat(60) {
@@ -119,6 +120,14 @@ class TacticalEngineTest {
                 if (ev is TacticalEvent.ShotFired) shotsFired++
             }
         }
+        assertEquals(3, shotsFired)
+        repeat(60) {
+            engine.stepFrame(1f / 60f)
+            engine.consumeEvents { ev ->
+                if (ev is TacticalEvent.ShotFired) shotsFired++
+            }
+        }
+        // Inclusive of t=0s and t=2.0s: 1 + floor(2.0 * 2.5) = 6 shots (5 intervals of 0.4s)
         assertEquals(6, shotsFired)
         assertEquals(0, engine.score)
     }
@@ -141,11 +150,12 @@ class TacticalEngineTest {
         engine.freezeWaveSpawnsForTest()
         var shots = 0
         engine.setFiring(true)
-        repeat(60) {
+        repeat(120) {
             engine.stepFrame(1f / 60f)
             engine.consumeEvents { if (it is TacticalEvent.ShotFired) shots++ }
         }
-        assertTrue("Rapid loader should fire > 6 shots/sec, got $shots", shots >= 7)
+        // Inclusive of t=0s and t=2.0s: 1 + floor(2.0 * 3.0) = 7 shots (6 intervals of 1/3s)
+        assertEquals("Rapid loader should fire 7 shots over 2s (3.0 shots/sec), got $shots", 7, shots)
     }
 
     @Test
