@@ -1,0 +1,11 @@
+Paratrooper is a fast, modern night-ops tactical reimagining of the 1982 arcade defense classic, crafted for smooth touch play on Android.
+
+Hold and drag anywhere across the night sky to aim your twin-rail autocannon, unleash rechargeable Flak airbursts to clear dense drops, and choose tactical upgrades between waves. Protect your bunker hull from diving jets and stop four paratroopers from breaching either flank.
+
+KEY FEATURES
+- Touch-first autocannon and Flak combat: Hold and drag to track targets smoothly with glowing tracer fire, and tap the dedicated FLAK button when charged for wide airburst blasts.
+- Distinct enemy waves: Intercept 2-HP transport choppers, telegraphed dive jets dropping bunker-seeking bombs, shielded paratroopers, and Wave 4+ Sapper rushers that sprint at your bunker on landing.
+- Classic Paratrooper moments: Watch out for the iconic 4-trooper perimeter breach assault, and pull off high-altitude chute pops so falling bodies crush grounded troopers below.
+- Between-wave tactical upgrades: Pick Rapid Loader (+20% fire rate), Wide Flak (+25% blast radius and faster recharge), or Bunker Repair (+1 Bunker HP and perimeter sweep) after every wave.
+- Night-ops atmosphere and accessibility: Sweeping searchlights, radar arcs, synthesized arcade sound effects, tactile haptics, and Reduced Motion support (honoring Android system settings and an in-game toggle).
+- Lightweight and respectful: 100% offline, zero ads, zero tracking, zero accounts, and instant startup (~1.1 MB).

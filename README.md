@@ -35,7 +35,7 @@ app/src/main/
 │   ├── fonts/          # Baked 36px Helvetica Neue BMFont (tactical_ui.fnt + .png)
 │   └── sfx/            # 6 synthesized Ogg Vorbis SFX
 ├── res/                # Zero-flash #0B1020 theme & cutout shortEdges styles
-└── java/com/happypuppy/games/paratrooper/tactical/
+└── java/com/happypuppy/paratrooper/
     ├── AndroidLauncher.kt            # Thin Android host + edge-to-edge dark bars
     ├── ParatrooperTacticalGdxGame.kt # ApplicationAdapter, ExtendViewport, input & SFX wiring
     ├── sim/                          # 100% pure Kotlin simulation (TacticalEngine, TacticalState)
@@ -59,7 +59,7 @@ The `:app:copyAndroidNatives` Gradle task automatically extracts 16 KB ELF-align
 
 ```bash
 adb -s emulator-5564 install -r app/build/outputs/apk/release/app-release.apk
-adb -s emulator-5564 shell am start -W -n com.happypuppy.games.paratrooper.tactical/.AndroidLauncher
+adb -s emulator-5564 shell am start -W -n com.happypuppy.paratrooper/.AndroidLauncher
 ```
 
 ## License
