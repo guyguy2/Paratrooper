@@ -6,15 +6,25 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.WindowInsetsController
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.happypuppy.paratrooper.ui.AppBuildInfo
 
 class AndroidLauncher : AndroidApplication() {
+    @Volatile
+    private var firstFrameRendered: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        val splashStartMs = SystemClock.uptimeMillis()
+        splashScreen.setKeepOnScreenCondition {
+            !firstFrameRendered && (SystemClock.uptimeMillis() - splashStartMs) < SPLASH_MAX_HOLD_MS
+        }
         super.onCreate(savedInstanceState)
         configureEdgeToEdgeDarkSystemBars()
         val config = AndroidApplicationConfiguration().apply {
@@ -26,6 +36,7 @@ class AndroidLauncher : AndroidApplication() {
             ParatrooperTacticalGdxGame(
                 buildInfo = readBuildInfo(),
                 onRateApp = { openPlayStore() },
+                onFirstFrameRendered = { firstFrameRendered = true },
             ),
             config,
         )
@@ -108,5 +119,9 @@ class AndroidLauncher : AndroidApplication() {
             1.0f
         }
         return animScale == 0f
+    }
+
+    companion object {
+        private const val SPLASH_MAX_HOLD_MS = 1_200L
     }
 }

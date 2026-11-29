@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  System splash icon for Android 12+ (core-splashscreen).
+  Insets the adaptive launcher foreground so the circular turret/parachute artwork
+  stays cleanly inside the 2/3 system splash mask without clipping.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@mipmap/ic_launcher_foreground"
+    android:inset="12%" />

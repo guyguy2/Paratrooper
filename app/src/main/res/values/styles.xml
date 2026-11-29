@@ -9,4 +9,11 @@
     </style>
 
     <style name="ParatrooperTheme" parent="ParatrooperTheme.Base" />
+
+    <!-- Android 12+ system splash theme (Jetpack core-splashscreen). -->
+    <style name="ParatrooperTheme.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/paratrooper_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/ParatrooperTheme</item>
+    </style>
 </resources>

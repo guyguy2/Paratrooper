@@ -1,6 +1,2 @@
-Initial release of Paratrooper:
-- Hold-and-drag twin-rail autocannon aiming plus rechargeable Flak airbursts
-- Transport choppers, dive jets, shielded paratroopers, and Wave 4+ Sapper rushers
-- Classic 4-trooper breach assault cutscene and falling-body crush trick
-- Between-wave tactical upgrades (Rapid Loader, Wide Flak, Bunker Repair)
-- Night-ops searchlight visuals, synthesized arcade SFX, haptics, and Reduced Motion support
+What's new in 1.0.2:
+- Added a zero-flash dark Android 12+ startup splash screen and brief tap-to-skip Happy Puppy Apps & Paratrooper intro (honors Reduced Motion)

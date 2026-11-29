@@ -23,12 +23,14 @@ import com.happypuppy.paratrooper.sim.TacticalUpgrade
 import com.happypuppy.paratrooper.ui.AppBuildInfo
 import com.happypuppy.paratrooper.ui.ConfirmAction
 import com.happypuppy.paratrooper.ui.GameUiPrimitives
+import com.happypuppy.paratrooper.ui.StartupSplashController
 import com.happypuppy.paratrooper.ui.TacticalHudAndModals
 import com.happypuppy.paratrooper.ui.TacticalRenderer
 
 class ParatrooperTacticalGdxGame(
     private val buildInfo: AppBuildInfo,
     private val onRateApp: () -> Unit = {},
+    private val onFirstFrameRendered: () -> Unit = {},
 ) : ApplicationAdapter() {
 
     private lateinit var camera: OrthographicCamera
@@ -44,6 +46,7 @@ class ParatrooperTacticalGdxGame(
     private lateinit var hudAndModals: TacticalHudAndModals
 
     private val engine = TacticalEngine()
+    private val startupSplash = StartupSplashController()
     private val scratchVec = Vector2()
 
     private var visibleBottomY = 0f
@@ -56,6 +59,7 @@ class ParatrooperTacticalGdxGame(
     private var showFps = false
     private var systemReducedMotion = buildInfo.systemReducedMotion
     private var savedBestScore = 0
+    private var firstFrameNotified = false
 
     private var aimPointer = -1
     private var flakPointer = -1
@@ -125,6 +129,12 @@ class ParatrooperTacticalGdxGame(
 
     private fun createInputProcessor(): InputAdapter = object : InputAdapter() {
         override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+            if (startupSplash.isActive) {
+                if (startupSplash.skip()) {
+                    audioJuice.hapticTap(10)
+                }
+                return true
+            }
             camera.position.set(TacticalEngine.WORLD_W * 0.5f, baseCameraY, 0f)
             camera.update()
             viewport.unproject(scratchVec.set(screenX.toFloat(), screenY.toFloat()))
@@ -172,7 +182,7 @@ class ParatrooperTacticalGdxGame(
         }
 
         override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
-            if (isModalActive() || engine.isBreachAssaultActive) return true
+            if (startupSplash.isActive || isModalActive() || engine.isBreachAssaultActive) return true
             if (pointer == aimPointer) {
                 camera.position.set(TacticalEngine.WORLD_W * 0.5f, baseCameraY, 0f)
                 camera.update()
@@ -184,18 +194,27 @@ class ParatrooperTacticalGdxGame(
         }
 
         override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+            if (startupSplash.isActive) return true
             releasePointer(pointer)
             return true
         }
 
         override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+            if (startupSplash.isActive) return true
             releasePointer(pointer)
             return true
         }
 
         override fun keyDown(keycode: Int): Boolean {
+            if (startupSplash.isActive &&
+                (keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE)
+            ) {
+                startupSplash.skip()
+                return true
+            }
             if (keycode != Input.Keys.BACK) return false
             when {
+                startupSplash.isActive -> Gdx.app.exit()
                 confirmAction != ConfirmAction.NONE -> confirmAction = ConfirmAction.NONE
                 settingsOpen -> settingsOpen = false
                 engine.phase == GamePhase.PLAYING -> {
@@ -383,7 +402,9 @@ class ParatrooperTacticalGdxGame(
         val dt = Gdx.graphics.deltaTime
         val prevPhase = engine.phase
 
-        if (!settingsOpen && confirmAction == ConfirmAction.NONE) {
+        if (startupSplash.isActive) {
+            startupSplash.step(dt, audioJuice.reducedMotion)
+        } else if (!settingsOpen && confirmAction == ConfirmAction.NONE) {
             engine.stepFrame(dt)
         }
 
@@ -400,63 +421,88 @@ class ParatrooperTacticalGdxGame(
 
         hudAndModals.updateThrottledTelemetry(dt, Gdx.graphics.framesPerSecond)
 
-        val shake = audioJuice.stepShake(dt, maxOffset = 11f)
-        camera.position.set(
-            TacticalEngine.WORLD_W * 0.5f + shake.first,
-            baseCameraY + shake.second,
-            0f,
-        )
-        camera.update()
-
         Gdx.gl.glClearColor(0.043f, 0.063f, 0.125f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
-        shapes.projectionMatrix = camera.combined
-        batch.projectionMatrix = camera.combined
+        if (!startupSplash.isActive || startupSplash.isRevealingUnderlying) {
+            val shake = audioJuice.stepShake(dt, maxOffset = 11f)
+            camera.position.set(
+                TacticalEngine.WORLD_W * 0.5f + shake.first,
+                baseCameraY + shake.second,
+                0f,
+            )
+            camera.update()
 
-        renderer.drawPlayfield(
-            shapes = shapes,
-            batch = batch,
-            font = font,
-            layout = layout,
-            engine = engine,
-            reducedMotion = audioJuice.reducedMotion,
-            visibleBottomY = visibleBottomY,
-            visibleTopY = visibleTopY,
-        )
+            shapes.projectionMatrix = camera.combined
+            batch.projectionMatrix = camera.combined
 
-        // Reset camera for crisp unshaken HUD and modal overlays
-        camera.position.set(TacticalEngine.WORLD_W * 0.5f, baseCameraY, 0f)
-        camera.update()
-        shapes.projectionMatrix = camera.combined
-        batch.projectionMatrix = camera.combined
-
-        hudAndModals.drawHud(
-            shapes = shapes,
-            batch = batch,
-            font = font,
-            layout = layout,
-            engine = engine,
-            soundEnabled = audioJuice.soundEnabled,
-            reducedMotion = audioJuice.reducedMotion,
-            showFps = showFps,
-        )
-
-        if (isModalActive()) {
-            hudAndModals.drawActiveModal(
+            renderer.drawPlayfield(
                 shapes = shapes,
                 batch = batch,
                 font = font,
                 layout = layout,
                 engine = engine,
-                settingsOpen = settingsOpen,
-                confirmAction = confirmAction,
-                soundEnabled = audioJuice.soundEnabled,
-                hapticsEnabled = audioJuice.hapticsEnabled,
-                reducedMotionSetting = userReducedMotion,
-                showFps = showFps,
-                systemReducedMotion = systemReducedMotion,
+                reducedMotion = audioJuice.reducedMotion,
+                visibleBottomY = visibleBottomY,
+                visibleTopY = visibleTopY,
             )
+
+            // Reset camera for crisp unshaken HUD and modal overlays
+            camera.position.set(TacticalEngine.WORLD_W * 0.5f, baseCameraY, 0f)
+            camera.update()
+            shapes.projectionMatrix = camera.combined
+            batch.projectionMatrix = camera.combined
+
+            hudAndModals.drawHud(
+                shapes = shapes,
+                batch = batch,
+                font = font,
+                layout = layout,
+                engine = engine,
+                soundEnabled = audioJuice.soundEnabled,
+                reducedMotion = audioJuice.reducedMotion,
+                showFps = showFps,
+            )
+
+            if (isModalActive()) {
+                hudAndModals.drawActiveModal(
+                    shapes = shapes,
+                    batch = batch,
+                    font = font,
+                    layout = layout,
+                    engine = engine,
+                    settingsOpen = settingsOpen,
+                    confirmAction = confirmAction,
+                    soundEnabled = audioJuice.soundEnabled,
+                    hapticsEnabled = audioJuice.hapticsEnabled,
+                    reducedMotionSetting = userReducedMotion,
+                    showFps = showFps,
+                    systemReducedMotion = systemReducedMotion,
+                )
+            }
+        }
+
+        if (startupSplash.isActive) {
+            camera.position.set(TacticalEngine.WORLD_W * 0.5f, baseCameraY, 0f)
+            camera.update()
+            shapes.projectionMatrix = camera.combined
+            batch.projectionMatrix = camera.combined
+
+            hudAndModals.drawStartupSplash(
+                shapes = shapes,
+                batch = batch,
+                font = font,
+                layout = layout,
+                backdropAlpha = startupSplash.backdropAlpha,
+                contentAlpha = startupSplash.contentAlpha,
+                contentScale = startupSplash.contentScale,
+                progress = startupSplash.progress,
+            )
+        }
+
+        if (!firstFrameNotified) {
+            firstFrameNotified = true
+            onFirstFrameRendered()
         }
     }
 
@@ -544,6 +590,7 @@ class ParatrooperTacticalGdxGame(
     }
 
     override fun dispose() {
+        hudAndModals.dispose()
         shapes.dispose()
         batch.dispose()
         font.dispose()

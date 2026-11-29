@@ -1,10 +1,13 @@
 package com.happypuppy.paratrooper.ui
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.utils.Disposable
 import com.happypuppy.paratrooper.sim.GamePhase
 import com.happypuppy.paratrooper.sim.TacticalEngine
 import com.happypuppy.paratrooper.sim.TacticalUpgrade
@@ -36,7 +39,7 @@ data class AppBuildInfo(
  */
 class TacticalHudAndModals(
     private val buildInfo: AppBuildInfo,
-) {
+) : Disposable {
     // Dynamic edge-to-edge viewport anchors updated in resize()
     var visibleBottomY: Float = 0f
         private set
@@ -116,6 +119,14 @@ class TacticalHudAndModals(
     private var cachedUpgradeText = ""
     private var cachedFpsText = "60 FPS"
     private var fpsAccum = 0f
+
+    private val scratchSplashBg = Color()
+    private val scratchSplashAccent = Color()
+    private val scratchSplashSuccess = Color()
+    private val scratchSplashTextPrimary = Color()
+    private val scratchSplashTextSecondary = Color()
+    private var happyPuppyLogo: Texture? = null
+    private var happyPuppyLogoChecked = false
 
     fun updateViewportBounds(bottomY: Float, topY: Float) {
         visibleBottomY = bottomY
@@ -766,6 +777,169 @@ class TacticalHudAndModals(
             prevX = nx
             prevY = ny
         }
+    }
+
+    fun drawStartupSplash(
+        shapes: ShapeRenderer,
+        batch: SpriteBatch,
+        font: BitmapFont,
+        layout: GlyphLayout,
+        backdropAlpha: Float,
+        contentAlpha: Float,
+        contentScale: Float,
+        progress: Float,
+    ) {
+        val bgAlpha = backdropAlpha.coerceIn(0f, 1f)
+        val fgAlpha = contentAlpha.coerceIn(0f, 1f)
+        if (bgAlpha <= 0.001f && fgAlpha <= 0.001f) return
+
+        val worldW = TacticalEngine.WORLD_W
+        val cx = worldW * 0.5f
+        val cy = (visibleBottomY + visibleTopY) * 0.5f
+        val scale = contentScale.coerceIn(0.85f, 1.05f)
+
+        val mascotY = cy + 124f
+        val studioTitleY = cy + 14f
+        val presentsY = cy - 18f
+        val dividerY = cy - 50f
+        val emblemY = cy - 110f
+        val gameTitleY = cy - 168f
+        val subtitleY = cy - 200f
+        val barW = 200f
+        val barH = 4f
+        val barY = visibleBottomY + 92f
+        val skipHintY = visibleBottomY + 62f
+
+        GameUiPrimitives.enableAlphaBlend()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+
+        // Edge-to-edge dark canvas backdrop (stays opaque until foreground clears, then fades cleanly)
+        if (bgAlpha > 0.001f) {
+            scratchSplashBg.set(GameUiPalette.BG_CANVAS).apply { a = bgAlpha }
+            shapes.color = scratchSplashBg
+            shapes.rect(0f, visibleBottomY, worldW, visibleTopY - visibleBottomY)
+        }
+
+        if (fgAlpha > 0.001f) {
+            // Subtle tactical cyan halos behind the studio mascot
+            scratchSplashAccent.set(GameUiPalette.ACCENT_PRIMARY).apply { a = 0.06f * fgAlpha }
+            shapes.color = scratchSplashAccent
+            shapes.circle(cx, mascotY, 128f * scale, 36)
+            scratchSplashAccent.a = 0.11f * fgAlpha
+            shapes.color = scratchSplashAccent
+            shapes.circle(cx, mascotY, 88f * scale, 32)
+
+            // Accent divider pill
+            scratchSplashAccent.set(GameUiPalette.ACCENT_PRIMARY).apply { a = 0.72f * fgAlpha }
+            GameUiPrimitives.drawRoundedRectFilled(
+                shapes = shapes,
+                x = cx - 28f,
+                y = dividerY - 1.5f,
+                w = 56f,
+                h = 3f,
+                radius = 1.5f,
+                color = scratchSplashAccent,
+            )
+
+            // Minimal tactical parachute + reticle emblem
+            val emblemR = 26f * scale
+            scratchSplashBg.set(GameUiPalette.SURFACE_CARD).apply { a = fgAlpha }
+            scratchSplashAccent.set(GameUiPalette.ACCENT_PRIMARY).apply { a = fgAlpha }
+            shapes.color = scratchSplashAccent
+            shapes.circle(cx, emblemY, emblemR, 28)
+            shapes.color = scratchSplashBg
+            shapes.circle(cx, emblemY, emblemR - 2.2f, 28)
+            // Parachute canopy arc inside reticle
+            shapes.color = scratchSplashAccent
+            shapes.arc(cx, emblemY + 2f * scale, 13f * scale, 0f, 180f, 16)
+            // Suspension cords + trooper dot
+            scratchSplashTextPrimary.set(GameUiPalette.TEXT_PRIMARY).apply { a = fgAlpha }
+            shapes.color = scratchSplashTextPrimary
+            shapes.rectLine(cx - 10f * scale, emblemY + 2f * scale, cx, emblemY - 9f * scale, 1.6f)
+            shapes.rectLine(cx + 10f * scale, emblemY + 2f * scale, cx, emblemY - 9f * scale, 1.6f)
+            shapes.circle(cx, emblemY - 10f * scale, 2.8f * scale, 12)
+
+            // Sleek bottom progress bar
+            scratchSplashBg.set(GameUiPalette.SURFACE_ELEVATED).apply { a = fgAlpha }
+            GameUiPrimitives.drawRoundedRectFilled(
+                shapes = shapes,
+                x = cx - barW * 0.5f,
+                y = barY,
+                w = barW,
+                h = barH,
+                radius = barH * 0.5f,
+                color = scratchSplashBg,
+            )
+            val fillW = (barW * progress.coerceIn(0f, 1f)).coerceAtLeast(if (progress > 0f) barH else 0f)
+            if (fillW > 0f) {
+                scratchSplashAccent.set(GameUiPalette.ACCENT_PRIMARY).apply { a = fgAlpha }
+                GameUiPrimitives.drawRoundedRectFilled(
+                    shapes = shapes,
+                    x = cx - barW * 0.5f,
+                    y = barY,
+                    w = fillW,
+                    h = barH,
+                    radius = barH * 0.5f,
+                    color = scratchSplashAccent,
+                )
+            }
+        }
+        shapes.end()
+
+        if (fgAlpha <= 0.001f) return
+
+        val logoTexture = loadHappyPuppyLogoIfAvailable()
+        scratchSplashTextPrimary.set(GameUiPalette.TEXT_PRIMARY).apply { a = fgAlpha }
+        scratchSplashTextSecondary.set(GameUiPalette.TEXT_SECONDARY).apply { a = fgAlpha }
+        scratchSplashSuccess.set(GameUiPalette.ACCENT_SUCCESS).apply { a = fgAlpha }
+
+        batch.begin()
+        if (logoTexture != null) {
+            val aspect = logoTexture.width.toFloat() / logoTexture.height.coerceAtLeast(1).toFloat()
+            val drawW = 216f * scale
+            val drawH = drawW / aspect
+            batch.setColor(1f, 1f, 1f, fgAlpha)
+            batch.draw(logoTexture, cx - drawW * 0.5f, mascotY - drawH * 0.5f, drawW, drawH)
+            batch.setColor(1f, 1f, 1f, 1f)
+        }
+
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "HAPPY PUPPY APPS", cx, studioTitleY, 1.45f, scratchSplashTextPrimary,
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "PRESENTS", cx, presentsY, 0.88f, scratchSplashTextSecondary,
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "PARATROOPER", cx, gameTitleY, 2.0f, scratchSplashTextPrimary,
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "TACTICAL COMMAND", cx, subtitleY, 1.05f, scratchSplashSuccess,
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "TAP ANYWHERE TO SKIP", cx, skipHintY, 0.86f, scratchSplashTextSecondary,
+        )
+        batch.end()
+
+        font.color = Color.WHITE
+    }
+
+    private fun loadHappyPuppyLogoIfAvailable(): Texture? {
+        if (!happyPuppyLogoChecked) {
+            happyPuppyLogoChecked = true
+            val file = Gdx.files?.internal("images/happy_puppy_logo.png")
+            if (file != null && file.exists()) {
+                happyPuppyLogo = Texture(file).apply {
+                    setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+                }
+            }
+        }
+        return happyPuppyLogo
+    }
+
+    override fun dispose() {
+        happyPuppyLogo?.dispose()
+        happyPuppyLogo = null
+        happyPuppyLogoChecked = false
     }
 
     private fun pad5(value: Int): String = value.coerceIn(0, 99999).toString().padStart(5, '0')
