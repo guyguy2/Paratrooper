@@ -33,14 +33,18 @@ enum class TacticalUpgrade(
 sealed interface TacticalEvent {
     data object ShotFired : TacticalEvent
     data class FlakBurst(val x: Float, val y: Float, val radius: Float) : TacticalEvent
-    data object ChutePopped : TacticalEvent
-    data object ShieldBroken : TacticalEvent
-    data class EnemyDestroyed(val isHeavy: Boolean) : TacticalEvent
+    data class ChutePopped(val x: Float = 0f, val y: Float = 0f) : TacticalEvent
+    data class ShieldBroken(val x: Float = 0f, val y: Float = 0f) : TacticalEvent
+    data class EnemyDestroyed(val isHeavy: Boolean, val x: Float = 0f, val y: Float = 0f) : TacticalEvent
     data object DiveTelegraph : TacticalEvent
     data object BombDropped : TacticalEvent
     data object SapperLanded : TacticalEvent
     data class BreachAssaultStarted(val side: TurretSide) : TacticalEvent
-    data class BunkerHit(val remainingHp: Int) : TacticalEvent
+    data class BunkerHit(
+        val remainingHp: Int,
+        val x: Float = TacticalEngine.TURRET_X,
+        val y: Float = TacticalEngine.TURRET_Y,
+    ) : TacticalEvent
     data class WaveCleared(val clearedWave: Int) : TacticalEvent
     data object GameOver : TacticalEvent
 }

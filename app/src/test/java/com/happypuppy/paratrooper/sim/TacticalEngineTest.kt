@@ -723,4 +723,50 @@ class TacticalEngineTest {
         engine.setAimTarget(270f, Float.POSITIVE_INFINITY)
         assertEquals(priorAngle, engine.aimAngle, eps)
     }
+
+    @Test
+    fun `tacticalEventsCarryWorldCoordinatesForSpriteAnimations`() {
+        val engine = newPlayingEngine()
+
+        // 1. ChutePopped carries canopy (x, y)
+        engine.spawnTrooperForTest(160f, 200f, parachuteState = ParachuteState.OPEN)
+        engine.spawnBulletForTest(160f, 200f + TacticalEngine.PARACHUTE_Y_OFFSET, 0f, 0f)
+        engine.stepFrame(1f / 60f)
+        var chuteEv: TacticalEvent.ChutePopped? = null
+        engine.consumeEvents { if (it is TacticalEvent.ChutePopped) chuteEv = it }
+        assertTrue(chuteEv != null)
+        assertEquals(160f, chuteEv!!.x, 2f)
+        assertEquals(200f + TacticalEngine.PARACHUTE_Y_OFFSET, chuteEv!!.y, 4f)
+
+        // 2. ShieldBroken carries trooper (x, y)
+        engine.spawnTrooperForTest(220f, 320f, hasShield = true, parachuteState = ParachuteState.CLOSED)
+        engine.spawnBulletForTest(220f, 320f, 0f, 0f)
+        engine.stepFrame(1f / 60f)
+        var shieldEv: TacticalEvent.ShieldBroken? = null
+        engine.consumeEvents { if (it is TacticalEvent.ShieldBroken) shieldEv = it }
+        assertTrue(shieldEv != null)
+        assertEquals(220f, shieldEv!!.x, 2f)
+        assertEquals(320f, shieldEv!!.y, 5f)
+
+        // 3. EnemyDestroyed carries chopper (x, y)
+        val chopper = engine.spawnChopperForTest(310f, 640f, vx = 0f, drops = 0)!!
+        chopper.hp = 1
+        engine.spawnBulletForTest(310f, 640f, 0f, 0f)
+        engine.stepFrame(1f / 60f)
+        var destroyedEv: TacticalEvent.EnemyDestroyed? = null
+        engine.consumeEvents { if (it is TacticalEvent.EnemyDestroyed) destroyedEv = it }
+        assertTrue(destroyedEv != null)
+        assertTrue(destroyedEv!!.isHeavy)
+        assertEquals(310f, destroyedEv!!.x, 2f)
+        assertEquals(640f, destroyedEv!!.y, 2f)
+
+        // 4. BunkerHit carries impact (x, y)
+        engine.spawnBombForTest(TacticalEngine.TURRET_X + 12f, TacticalEngine.GROUND_Y + 32f, 0f, -300f)
+        engine.stepFrame(1f / 60f)
+        var hitEv: TacticalEvent.BunkerHit? = null
+        engine.consumeEvents { if (it is TacticalEvent.BunkerHit) hitEv = it }
+        assertTrue(hitEv != null)
+        assertEquals(TacticalEngine.TURRET_X + 12f, hitEv!!.x, 2f)
+        assertTrue(hitEv!!.y >= TacticalEngine.GROUND_Y + 12f)
+    }
 }

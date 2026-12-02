@@ -175,7 +175,7 @@ class TacticalEngine(
                 recordScore(SCORE_BOMB)
                 spawnParticles(b.x, b.y, 10, 0xFB7185, 130f)
                 spawnPopup(b.x, b.y, "+$SCORE_BOMB", 0xF59E0B)
-                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false))
+                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false, x = b.x, y = b.y))
             }
         }
 
@@ -191,7 +191,7 @@ class TacticalEngine(
                     recordScore(SCORE_CHUTE_POP)
                     spawnParticles(t.x, canopyY, 8, 0xF8FAFC, 90f)
                     spawnPopup(t.x, canopyY, "CHUTE +$SCORE_CHUTE_POP", 0xF8FAFC)
-                    pendingEvents.add(TacticalEvent.ChutePopped)
+                    pendingEvents.add(TacticalEvent.ChutePopped(t.x, canopyY))
                 }
             }
             if (hypot(t.x - targetX, t.y - targetY) <= radius + TROOPER_RADIUS) {
@@ -201,13 +201,13 @@ class TacticalEngine(
                     recordScore(SCORE_SHIELD_BREAK)
                     spawnParticles(t.x, t.y, 10, 0x22D3EE, 110f)
                     spawnPopup(t.x, t.y + 14f, "SHIELD!", 0x22D3EE)
-                    pendingEvents.add(TacticalEvent.ShieldBroken)
+                    pendingEvents.add(TacticalEvent.ShieldBroken(t.x, t.y))
                 } else {
                     t.active = false
                     recordScore(SCORE_TROOPER)
                     spawnParticles(t.x, t.y, 10, 0x34D399, 120f)
                     spawnPopup(t.x, t.y, "+$SCORE_TROOPER", 0x34D399)
-                    pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false))
+                    pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false, x = t.x, y = t.y))
                 }
             }
         }
@@ -236,7 +236,7 @@ class TacticalEngine(
                 recordScore(SCORE_SAPPER)
                 spawnParticles(s.x, s.y + 6f, 14, 0xF59E0B, 145f)
                 spawnPopup(s.x, s.y + 18f, "SAPPER +$SCORE_SAPPER", 0xF59E0B)
-                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false))
+                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false, x = s.x, y = s.y + 6f))
             }
         }
 
@@ -513,7 +513,7 @@ class TacticalEngine(
                 bunkerHitFlash = 1.0f
                 spawnParticles(s.x, GROUND_Y + 14f, 22, 0xFB7185, 185f)
                 spawnPopup(TURRET_X, TURRET_Y + 34f, "SAPPER -1 HP", 0xFB7185)
-                pendingEvents.add(TacticalEvent.BunkerHit(bunkerHp))
+                pendingEvents.add(TacticalEvent.BunkerHit(bunkerHp, s.x, GROUND_Y + 14f))
             }
         }
 
@@ -533,7 +533,7 @@ class TacticalEngine(
                     bunkerHitFlash = 1.0f
                     spawnParticles(b.x, max(GROUND_Y + 12f, b.y), 20, 0xFB7185, 190f)
                     spawnPopup(TURRET_X, TURRET_Y + 34f, "-1 HULL", 0xFB7185)
-                    pendingEvents.add(TacticalEvent.BunkerHit(bunkerHp))
+                    pendingEvents.add(TacticalEvent.BunkerHit(bunkerHp, b.x, max(GROUND_Y + 12f, b.y)))
                 } else {
                     spawnParticles(b.x, GROUND_Y + 4f, 10, 0xF59E0B, 110f)
                 }
@@ -585,7 +585,7 @@ class TacticalEngine(
                 recordScore(SCORE_CRUSH)
                 spawnParticles(tx, GROUND_Y + 8f, 16, 0xF59E0B, 140f)
                 spawnPopup(tx, GROUND_Y + 28f, "CRUSH +$SCORE_CRUSH", 0xF59E0B)
-                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false))
+                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false, x = tx, y = GROUND_Y + 10f))
                 return true
             }
         }
@@ -596,7 +596,7 @@ class TacticalEngine(
                 recordScore(SCORE_CRUSH)
                 spawnParticles(s.x, GROUND_Y + 8f, 16, 0xF59E0B, 140f)
                 spawnPopup(s.x, GROUND_Y + 28f, "CRUSH +$SCORE_CRUSH", 0xF59E0B)
-                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false))
+                pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false, x = s.x, y = GROUND_Y + 10f))
                 return true
             }
         }
@@ -668,7 +668,7 @@ class TacticalEngine(
             spawnParticles(TURRET_X, TURRET_Y, 32, 0xF59E0B, 220f)
             spawnParticles(TURRET_X, TURRET_Y, 20, 0xFB7185, 190f)
             endReason = "PERIMETER BREACHED"
-            pendingEvents.add(TacticalEvent.BunkerHit(0))
+            pendingEvents.add(TacticalEvent.BunkerHit(0, TURRET_X, TURRET_Y))
             pendingEvents.add(TacticalEvent.GameOver)
             triggerGameOver()
         }
@@ -745,7 +745,7 @@ class TacticalEngine(
                     addFlakCharge(FLAK_KILL_BONUS_LIGHT)
                     spawnParticles(bomb.x, bomb.y, 10, 0xF59E0B, 140f)
                     spawnPopup(bomb.x, bomb.y, "+$SCORE_BOMB", 0xF59E0B)
-                    pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false))
+                    pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false, x = bomb.x, y = bomb.y))
                     break
                 }
             }
@@ -766,7 +766,7 @@ class TacticalEngine(
                         addFlakCharge(FLAK_KILL_BONUS_LIGHT)
                         spawnParticles(t.x, canopyY, 8, 0xF8FAFC, 90f)
                         spawnPopup(t.x, canopyY, "CHUTE +$SCORE_CHUTE_POP", 0xF8FAFC)
-                        pendingEvents.add(TacticalEvent.ChutePopped)
+                        pendingEvents.add(TacticalEvent.ChutePopped(t.x, canopyY))
                         break
                     }
                 }
@@ -779,7 +779,7 @@ class TacticalEngine(
                         recordScore(SCORE_SHIELD_BREAK)
                         spawnParticles(t.x, t.y, 10, 0x22D3EE, 115f)
                         spawnPopup(t.x, t.y + 14f, "SHIELD!", 0x22D3EE)
-                        pendingEvents.add(TacticalEvent.ShieldBroken)
+                        pendingEvents.add(TacticalEvent.ShieldBroken(t.x, t.y))
                     } else {
                         t.active = false
                         val pts = if (t.role == TrooperRole.SAPPER) SCORE_SAPPER else SCORE_TROOPER
@@ -788,7 +788,7 @@ class TacticalEngine(
                         addFlakCharge(FLAK_KILL_BONUS_LIGHT)
                         spawnParticles(t.x, t.y, 12, fxColor, 130f)
                         spawnPopup(t.x, t.y, if (t.role == TrooperRole.SAPPER) "SAPPER +$pts" else "+$pts", fxColor)
-                        pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false))
+                        pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = false, x = t.x, y = t.y))
                     }
                     break
                 }
@@ -806,7 +806,7 @@ class TacticalEngine(
             spawnDebrisBurst(c.x, c.y, 3, 0x94A3B8)
             spawnParticles(c.x, c.y, 20, 0xF59E0B, 175f)
             spawnPopup(c.x, c.y, "+$SCORE_CHOPPER", 0xF59E0B)
-            pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = true))
+            pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = true, x = c.x, y = c.y))
         } else {
             spawnParticles(c.x, c.y, 7, 0x22D3EE, 95f)
         }
@@ -820,7 +820,7 @@ class TacticalEngine(
         spawnDebrisBurst(j.x, j.y, 2, 0xFB7185)
         spawnParticles(j.x, j.y, 18, 0xFB7185, 190f)
         spawnPopup(j.x, j.y, "+$SCORE_JET", 0xFB7185)
-        pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = true))
+        pendingEvents.add(TacticalEvent.EnemyDestroyed(isHeavy = true, x = j.x, y = j.y))
     }
 
     private fun advanceVfx(dt: Float) {

@@ -23,6 +23,7 @@ import com.happypuppy.paratrooper.sim.TacticalUpgrade
 import com.happypuppy.paratrooper.ui.AppBuildInfo
 import com.happypuppy.paratrooper.ui.ConfirmAction
 import com.happypuppy.paratrooper.ui.GameUiPrimitives
+import com.happypuppy.paratrooper.ui.ParatrooperSprites
 import com.happypuppy.paratrooper.ui.StartupSplashController
 import com.happypuppy.paratrooper.ui.TacticalHudAndModals
 import com.happypuppy.paratrooper.ui.TacticalRenderer
@@ -42,6 +43,7 @@ class ParatrooperTacticalGdxGame(
 
     private lateinit var prefsStore: GamePreferencesStore
     private lateinit var audioJuice: AudioAndJuice
+    private lateinit var sprites: ParatrooperSprites
     private lateinit var renderer: TacticalRenderer
     private lateinit var hudAndModals: TacticalHudAndModals
 
@@ -107,7 +109,8 @@ class ParatrooperTacticalGdxGame(
             registerSound("game_over", "sfx/game_over.ogg")
         }
 
-        renderer = TacticalRenderer()
+        sprites = ParatrooperSprites()
+        renderer = TacticalRenderer(sprites)
         hudAndModals = TacticalHudAndModals(buildInfo)
         applyEdgeToEdgeViewport(Gdx.graphics.width, Gdx.graphics.height)
 
@@ -228,6 +231,7 @@ class ParatrooperTacticalGdxGame(
                 }
                 engine.phase == GamePhase.GAME_OVER -> {
                     engine.resetGame(startImmediately = false)
+                    renderer.resetVfx()
                     resetPointers()
                 }
                 engine.phase == GamePhase.LEVEL_COMPLETE -> Unit
@@ -266,10 +270,12 @@ class ParatrooperTacticalGdxGame(
                 when (action) {
                     ConfirmAction.QUIT_TO_MENU -> {
                         engine.resetGame(startImmediately = false)
+                        renderer.resetVfx()
                         resetPointers()
                     }
                     ConfirmAction.RESTART_RUN -> {
                         engine.resetGame(startImmediately = true)
+                        renderer.resetVfx()
                         resetPointers()
                     }
                     ConfirmAction.RESET_BEST -> {
@@ -343,6 +349,7 @@ class ParatrooperTacticalGdxGame(
                             confirmAction = ConfirmAction.RESTART_RUN
                         } else {
                             engine.resetGame(startImmediately = true)
+                            renderer.resetVfx()
                             resetPointers()
                         }
                     }
@@ -351,6 +358,7 @@ class ParatrooperTacticalGdxGame(
                             confirmAction = ConfirmAction.QUIT_TO_MENU
                         } else {
                             engine.resetGame(startImmediately = false)
+                            renderer.resetVfx()
                             resetPointers()
                         }
                     }
@@ -379,6 +387,7 @@ class ParatrooperTacticalGdxGame(
                 when {
                     hudAndModals.gameOverPlayAgainBtn.contains(x, y) -> {
                         engine.resetGame(startImmediately = true)
+                        renderer.resetVfx()
                         resetPointers()
                     }
                     hudAndModals.gameOverSettingsBtn.contains(x, y) -> {
@@ -386,6 +395,7 @@ class ParatrooperTacticalGdxGame(
                     }
                     hudAndModals.gameOverMenuBtn.contains(x, y) -> {
                         engine.resetGame(startImmediately = false)
+                        renderer.resetVfx()
                         resetPointers()
                     }
                 }
@@ -405,6 +415,9 @@ class ParatrooperTacticalGdxGame(
         if (startupSplash.isActive) {
             startupSplash.step(dt, audioJuice.reducedMotion)
         } else if (!settingsOpen && confirmAction == ConfirmAction.NONE) {
+            if (engine.phase != GamePhase.PAUSED) {
+                renderer.updateVfx(dt)
+            }
             engine.stepFrame(dt)
         }
 
@@ -412,7 +425,10 @@ class ParatrooperTacticalGdxGame(
             resetPointers()
         }
 
-        engine.consumeEvents { event -> handleSimEvent(event) }
+        engine.consumeEvents { event ->
+            handleSimEvent(event)
+            renderer.onSimEvent(event, audioJuice.reducedMotion)
+        }
 
         if (engine.highScore > savedBestScore) {
             savedBestScore = engine.highScore
@@ -514,10 +530,10 @@ class ParatrooperTacticalGdxGame(
                 audioJuice.hapticTap(28)
                 audioJuice.addTrauma(0.55f)
             }
-            TacticalEvent.ChutePopped -> {
+            is TacticalEvent.ChutePopped -> {
                 audioJuice.playSfx("chute_pop", volume = 0.85f, pitchJitter = 0.08f)
             }
-            TacticalEvent.ShieldBroken -> {
+            is TacticalEvent.ShieldBroken -> {
                 audioJuice.playSfx("chute_pop", volume = 0.8f, pitchJitter = 0.1f)
                 audioJuice.hapticTap(14)
             }
@@ -591,6 +607,7 @@ class ParatrooperTacticalGdxGame(
 
     override fun dispose() {
         hudAndModals.dispose()
+        sprites.dispose()
         shapes.dispose()
         batch.dispose()
         font.dispose()

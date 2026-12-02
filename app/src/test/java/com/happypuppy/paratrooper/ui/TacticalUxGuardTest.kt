@@ -162,6 +162,35 @@ class TacticalUxGuardTest {
         }
     }
 
+    @Test
+    fun `all16BitSpriteAssetsExistAndAreValidPngs`() {
+        val assetsDir = File(resolveAppDir(), "src/main/assets")
+        val pngSignature = byteArrayOf(
+            0x89.toByte(),
+            0x50,
+            0x4E,
+            0x47,
+            0x0D,
+            0x0A,
+            0x1A,
+            0x0A,
+        )
+        for (relPath in ParatrooperSprites.REQUIRED_ASSETS) {
+            val file = File(assetsDir, relPath)
+            assertTrue("Missing 16-bit asset: $relPath", file.exists())
+            assertTrue("Empty 16-bit asset: $relPath", file.length() > pngSignature.size)
+            val header = file.inputStream().use { stream ->
+                val buf = ByteArray(8)
+                val read = stream.read(buf)
+                if (read == 8) buf else ByteArray(0)
+            }
+            assertTrue(
+                "Invalid PNG header in $relPath",
+                header.contentEquals(pngSignature),
+            )
+        }
+    }
+
     private fun resolveAppDir(): File {
         val cwd = File(System.getProperty("user.dir") ?: ".")
         return if (File(cwd, "src/main/res").exists()) cwd else File(cwd, "app")
