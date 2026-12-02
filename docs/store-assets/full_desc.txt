@@ -8,4 +8,6 @@ KEY FEATURES
 - Classic Paratrooper moments: Watch out for the iconic 4-trooper perimeter breach assault, and pull off high-altitude chute pops so falling bodies crush grounded troopers below.
 - Between-wave tactical upgrades: Pick Rapid Loader (+20% fire rate), Wide Flak (+25% blast radius and faster recharge), or Bunker Repair (+1 Bunker HP and perimeter sweep) after every wave.
 - 16-bit night-ops atmosphere and accessibility: Detailed pixel-art sprites and night-city skyline, animated FX, sweeping searchlights, radar arcs, synthesized arcade sound effects, tactile haptics, and Reduced Motion support (honoring Android system settings and an in-game toggle).
-- Lightweight and respectful: 100% offline, zero ads, zero tracking, zero accounts, and instant startup.
+
+100% OFFLINE & AD-FREE
+Paratrooper works 100% offline with zero ads, zero tracking, zero accounts, and zero internet permission required. Your high scores stay strictly on your device.
