@@ -1,2 +1,2 @@
-What's new in 1.0.2:
-- Added a zero-flash dark Android 12+ startup splash screen and brief tap-to-skip Happy Puppy Apps & Paratrooper intro (honors Reduced Motion)
+What's new in 1.1.0:
+- Upgraded to cohesive 16-bit sprites, night-city backdrop, and libGDX FX animations
