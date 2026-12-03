@@ -133,8 +133,10 @@ class TacticalUxGuardTest {
         val colorsXml = File(projectRoot, "src/main/res/values/colors.xml").readText()
         val stylesXml = File(projectRoot, "src/main/res/values/styles.xml").readText()
         val stylesV28Xml = File(projectRoot, "src/main/res/values-v28/styles.xml").readText()
+        val stylesV31File = File(projectRoot, "src/main/res/values-v31/styles.xml")
         val manifestXml = File(projectRoot, "src/main/AndroidManifest.xml").readText()
         val splashIcon = File(projectRoot, "src/main/res/drawable/ic_splash.xml")
+        val splashBranding = File(projectRoot, "src/main/res/drawable-xxxhdpi/splash_branding_happy_puppy.webp")
         val studioLogo = File(projectRoot, "src/main/assets/images/happy_puppy_logo.png")
 
         assertTrue("colors.xml must pin #0B1020", colorsXml.contains("#0B1020", ignoreCase = true))
@@ -145,8 +147,13 @@ class TacticalUxGuardTest {
         assertTrue("styles.xml must set windowSplashScreenAnimatedIcon", stylesXml.contains("windowSplashScreenAnimatedIcon"))
         assertTrue("styles.xml must set postSplashScreenTheme", stylesXml.contains("postSplashScreenTheme"))
         assertTrue("styles-v28.xml must set shortEdges cutout mode", stylesV28Xml.contains("shortEdges"))
+        assertTrue("values-v31/styles.xml must exist", stylesV31File.exists())
+        val stylesV31Xml = stylesV31File.readText()
+        assertTrue("values-v31/styles.xml must define ParatrooperTheme.Starting", stylesV31Xml.contains("ParatrooperTheme.Starting"))
+        assertTrue("values-v31/styles.xml must set windowSplashScreenBrandingImage", stylesV31Xml.contains("windowSplashScreenBrandingImage"))
         assertTrue("AndroidManifest.xml must apply ParatrooperTheme.Starting", manifestXml.contains("@style/ParatrooperTheme.Starting"))
         assertTrue("res/drawable/ic_splash.xml must exist", splashIcon.exists())
+        assertTrue("res/drawable-xxxhdpi/splash_branding_happy_puppy.webp must exist", splashBranding.exists() && splashBranding.length() > 0L)
         assertTrue("assets/images/happy_puppy_logo.png must exist", studioLogo.exists() && studioLogo.length() > 0L)
     }
 
