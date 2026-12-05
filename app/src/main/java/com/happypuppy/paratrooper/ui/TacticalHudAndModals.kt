@@ -682,6 +682,14 @@ class TacticalHudAndModals(
 
         // Section 3: ABOUT & DATA
         GameUiPrimitives.drawLeftText(batch, font, "ABOUT & DATA", 84f, 474f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
+        val aboutLogo = loadHappyPuppyLogoIfAvailable()
+        if (aboutLogo != null) {
+            val aspect = aboutLogo.width.toFloat() / aboutLogo.height.coerceAtLeast(1).toFloat()
+            val logoW = 64f
+            val logoH = logoW / aspect
+            batch.setColor(1f, 1f, 1f, 1f)
+            batch.draw(aboutLogo, 384f, 386f, logoW, logoH)
+        }
         GameUiPrimitives.drawLeftText(batch, font, "Paratrooper", 98f, 436f, 1.08f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, versionPillText, versionPillRect.centerX, versionPillRect.centerY, 0.82f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", trustPillRect.centerX, trustPillRect.centerY, 0.82f, GameUiPalette.ACCENT_SUCCESS)
