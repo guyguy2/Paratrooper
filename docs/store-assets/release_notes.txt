@@ -1,2 +1,2 @@
-What's new in 1.1.0:
-- Upgraded to cohesive 16-bit sprites, night-city backdrop, and libGDX FX animations
+What's new in 1.1.1:
+- Added Happy Puppy Apps branding to the Android 12+ startup splash screen
