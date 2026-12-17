@@ -1,5 +1,6 @@
 package com.happypuppy.paratrooper.audio
 
+import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Preferences
 import com.badlogic.gdx.audio.Music
@@ -40,6 +41,7 @@ class GamePreferencesStore(prefName: String = "paratrooper_prefs") {
 
 class AudioAndJuice(
     private val minRepeatMs: Long = 45L,
+    private val onHapticTap: ((Int) -> Unit)? = null,
 ) : Disposable {
     var soundEnabled: Boolean = true
     var musicEnabled: Boolean = true
@@ -56,19 +58,31 @@ class AudioAndJuice(
     private var trauma: Float = 0f
 
     fun registerSound(key: String, internalPath: String) {
-        if (Gdx.files.internal(internalPath).exists()) {
-            sounds[key] = Gdx.audio.newSound(Gdx.files.internal(internalPath))
+        val resolvedPath = resolvePlatformAudioPath(internalPath)
+        if (Gdx.files.internal(resolvedPath).exists()) {
+            sounds[key] = Gdx.audio.newSound(Gdx.files.internal(resolvedPath))
         }
     }
 
     fun registerMusic(internalPath: String) {
-        if (Gdx.files.internal(internalPath).exists()) {
+        val resolvedPath = resolvePlatformAudioPath(internalPath)
+        if (Gdx.files.internal(resolvedPath).exists()) {
             music?.dispose()
-            music = Gdx.audio.newMusic(Gdx.files.internal(internalPath)).apply {
+            music = Gdx.audio.newMusic(Gdx.files.internal(resolvedPath)).apply {
                 isLooping = true
                 volume = 0.45f
             }
         }
+    }
+
+    private fun resolvePlatformAudioPath(internalPath: String): String {
+        if (Gdx.app.type == Application.ApplicationType.iOS && internalPath.endsWith(".ogg")) {
+            val wavPath = internalPath.removeSuffix(".ogg") + ".wav"
+            if (Gdx.files.internal(wavPath).exists()) {
+                return wavPath
+            }
+        }
+        return internalPath
     }
 
     fun playSfx(key: String, volume: Float = 1f, pitchJitter: Float = 0f) {
@@ -119,7 +133,12 @@ class AudioAndJuice(
 
     fun hapticTap(durationMs: Int = 18) {
         if (hapticsEnabled) {
-            runCatching { Gdx.input.vibrate(durationMs) }
+            val handler = onHapticTap
+            if (handler != null) {
+                runCatching { handler(durationMs) }
+            } else {
+                runCatching { Gdx.input.vibrate(durationMs) }
+            }
         }
     }
 

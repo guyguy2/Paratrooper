@@ -30,6 +30,7 @@ data class AppBuildInfo(
     val versionCode: Long,
     val systemReducedMotion: Boolean,
     val systemReducedMotionProvider: () -> Boolean = { systemReducedMotion },
+    val storeLabel: String = "Play Store",
 )
 
 /**
@@ -41,6 +42,10 @@ class TacticalHudAndModals(
     private val buildInfo: AppBuildInfo,
 ) : Disposable {
     // Dynamic edge-to-edge viewport anchors updated in resize()
+    var visibleLeftX: Float = 0f
+        private set
+    var visibleRightX: Float = TacticalEngine.WORLD_W
+        private set
     var visibleBottomY: Float = 0f
         private set
     var visibleTopY: Float = TacticalEngine.WORLD_H
@@ -128,10 +133,19 @@ class TacticalHudAndModals(
     private var happyPuppyLogo: Texture? = null
     private var happyPuppyLogoChecked = false
 
-    fun updateViewportBounds(bottomY: Float, topY: Float) {
+    fun updateViewportBounds(
+        bottomY: Float,
+        topY: Float,
+        leftX: Float = 0f,
+        rightX: Float = TacticalEngine.WORLD_W,
+        safeTopWorld: Float = 0f,
+    ) {
+        visibleLeftX = leftX
+        visibleRightX = rightX
         visibleBottomY = bottomY
         visibleTopY = topY
-        val statusInset = if (topY > TacticalEngine.WORLD_H + 20f) 48f else 28f
+        val baseStatusInset = if (topY > TacticalEngine.WORLD_H + 20f) 48f else 28f
+        val statusInset = maxOf(baseStatusInset, safeTopWorld + 8f)
         val hudContentH = 104f
         hudBottomY = maxOf(TacticalEngine.PLAY_TOP, topY - (hudContentH + statusInset))
         soundBtnRect = HitRect(414f, hudBottomY + 46f, 50f, 48f)
@@ -169,11 +183,12 @@ class TacticalHudAndModals(
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
-        // Edge-to-edge translucent top HUD surface (extends seamlessly up to visibleTopY)
+        // Edge-to-edge translucent top HUD surface (extends seamlessly up to visibleTopY & full width on iPad)
+        val fullW = visibleRightX - visibleLeftX
         shapes.color = GameUiPalette.SURFACE_HUD
-        shapes.rect(0f, hudBottomY, TacticalEngine.WORLD_W, visibleTopY - hudBottomY)
+        shapes.rect(visibleLeftX, hudBottomY, fullW, visibleTopY - hudBottomY)
         shapes.setColor(0.204f, 0.827f, 0.600f, 0.55f)
-        shapes.rect(0f, hudBottomY, TacticalEngine.WORLD_W, 2f)
+        shapes.rect(visibleLeftX, hudBottomY, fullW, 2f)
 
         // Centered WAVE tonal pill with crisp emerald outline
         GameUiPrimitives.drawOutlinedRoundedRect(
@@ -385,6 +400,7 @@ class TacticalHudAndModals(
             visibleTopY,
             readyCard,
             GameUiPalette.ACCENT_PRIMARY,
+            visibleLeftX,
         )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawOutlinedRoundedRect(
@@ -430,6 +446,7 @@ class TacticalHudAndModals(
             visibleTopY,
             pausedCard,
             GameUiPalette.ACCENT_PRIMARY,
+            visibleLeftX,
         )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, pauseResumeBtn, GameUiPalette.ACCENT_PRIMARY, TacticalUiTokens.RADIUS_MD)
@@ -471,6 +488,7 @@ class TacticalHudAndModals(
             visibleTopY,
             confirmCard,
             GameUiPalette.ACCENT_DANGER,
+            visibleLeftX,
         )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, confirmCancelBtn, GameUiPalette.ACCENT_PRIMARY, TacticalUiTokens.RADIUS_MD)
@@ -512,6 +530,7 @@ class TacticalHudAndModals(
             visibleTopY,
             levelCompleteCard,
             GameUiPalette.ACCENT_SUCCESS,
+            visibleLeftX,
         )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         drawUpgradeTile(shapes, upgradeCard0, GameUiPalette.ACCENT_PRIMARY)
@@ -586,6 +605,7 @@ class TacticalHudAndModals(
             visibleTopY,
             gameOverCard,
             GameUiPalette.ACCENT_DANGER,
+            visibleLeftX,
         )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         if (engine.isNewBest) {
@@ -628,6 +648,7 @@ class TacticalHudAndModals(
             visibleTopY,
             settingsCard,
             GameUiPalette.ACCENT_PRIMARY,
+            visibleLeftX,
         )
         val effectiveReduced = reducedMotionSetting || systemReducedMotion
 
@@ -695,7 +716,7 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", trustPillRect.centerX, trustPillRect.centerY, 0.82f, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawLeftText(batch, font, "HappyPuppyApps", 98f, 328f, 0.88f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawLeftText(batch, font, "Rate Us", 98f, settingsRateRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawRightText(batch, font, layout, "Play Store", 394f, settingsRateRow.centerY + 10f, 0.86f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawRightText(batch, font, layout, buildInfo.storeLabel, 394f, settingsRateRow.centerY + 10f, 0.86f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawLeftText(batch, font, "Reset High Score", 98f, settingsResetBestRow.centerY + 11f, 1.02f, GameUiPalette.ACCENT_DANGER)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", settingsDoneBtn.centerX, settingsDoneBtn.centerY, 1.22f, GameUiPalette.DARK_INK)
@@ -825,7 +846,7 @@ class TacticalHudAndModals(
         if (bgAlpha > 0.001f) {
             scratchSplashBg.set(GameUiPalette.BG_CANVAS).apply { a = bgAlpha }
             shapes.color = scratchSplashBg
-            shapes.rect(0f, visibleBottomY, worldW, visibleTopY - visibleBottomY)
+            shapes.rect(visibleLeftX, visibleBottomY, visibleRightX - visibleLeftX, visibleTopY - visibleBottomY)
         }
 
         if (fgAlpha > 0.001f) {

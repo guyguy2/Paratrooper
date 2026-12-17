@@ -3,6 +3,13 @@
 .kotlin/
 build/
 app/build/
+core/build/
+ios/build/
+robovm-build/
+*.ipa
+*.p8
+*.mobileprovision
+*.cer
 
 # Extracted libGDX native .so files (auto-populated by :app:copyAndroidNatives)
 app/src/main/jniLibs/

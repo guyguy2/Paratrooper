@@ -198,7 +198,7 @@ class TacticalUxGuardTest {
 
     @Test
     fun `simPackageContainsZeroAndroidOrLibgdxImports`() {
-        val simDir = File(resolveAppDir(), "src/main/java/com/happypuppy/paratrooper/sim")
+        val simDir = File(resolveAppDir().parentFile, "core/src/main/kotlin/com/happypuppy/paratrooper/sim")
         val ktFiles = simDir.listFiles { f -> f.extension == "kt" }?.toList().orEmpty()
         assertTrue("Expected pure-Kotlin files in sim/", ktFiles.isNotEmpty())
         for (file in ktFiles) {

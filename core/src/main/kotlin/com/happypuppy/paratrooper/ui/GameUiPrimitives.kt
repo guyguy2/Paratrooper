@@ -148,11 +148,12 @@ object GameUiPrimitives {
         visibleTopY: Float,
         card: HitRect,
         accentBorder: Color = GameUiPalette.ACCENT_PRIMARY,
+        visibleLeftX: Float = 0f,
     ) {
         enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = GameUiPalette.SCRIM_MODAL
-        shapes.rect(0f, visibleBottomY, worldW, visibleTopY - visibleBottomY)
+        shapes.rect(visibleLeftX, visibleBottomY, worldW - visibleLeftX * 2f, visibleTopY - visibleBottomY)
         drawOutlinedRoundedRect(
             shapes = shapes,
             x = card.x - 1.5f,

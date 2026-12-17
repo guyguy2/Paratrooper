@@ -1,0 +1,181 @@
+package com.happypuppy.paratrooper
+
+import com.badlogic.gdx.backends.iosrobovm.IOSApplication
+import com.badlogic.gdx.backends.iosrobovm.IOSApplicationConfiguration
+import com.badlogic.gdx.graphics.glutils.HdpiMode
+import com.happypuppy.paratrooper.ui.AppBuildInfo
+import org.robovm.apple.dispatch.DispatchQueue
+import org.robovm.apple.foundation.NSAutoreleasePool
+import org.robovm.apple.foundation.NSBundle
+import org.robovm.apple.foundation.NSThread
+import org.robovm.apple.foundation.NSURL
+import org.robovm.apple.uikit.UIAccessibilityGlobals
+import org.robovm.apple.uikit.UIApplication
+import org.robovm.apple.uikit.UIApplicationOpenURLOptions
+import org.robovm.apple.uikit.UIImpactFeedbackGenerator
+import org.robovm.apple.uikit.UIImpactFeedbackStyle
+import org.robovm.apple.uikit.UINotificationFeedbackGenerator
+import org.robovm.apple.uikit.UINotificationFeedbackType
+import org.robovm.objc.ObjCClass
+import org.robovm.objc.block.VoidBooleanBlock
+
+class IOSLauncher : IOSApplication.Delegate() {
+    /** The libGDX application; [IOSSceneDelegate] attaches its window to the UIWindowScene. */
+    internal var iosApplication: IOSApplication? = null
+        private set
+
+    private var lightImpact: UIImpactFeedbackGenerator? = null
+    private var mediumImpact: UIImpactFeedbackGenerator? = null
+    private var heavyImpact: UIImpactFeedbackGenerator? = null
+    private var errorNotification: UINotificationFeedbackGenerator? = null
+
+    override fun createApplication(): IOSApplication {
+        val config = IOSApplicationConfiguration().apply {
+            useAccelerometer = false
+            useCompass = false
+            useHaptics = false
+            allowIpod = true
+            statusBarVisible = true
+            orientationPortrait = true
+            orientationLandscape = false
+            // Logical mode keeps UIKit safeAreaInsets (points) aligned with Gdx.graphics.height.
+            hdpiMode = HdpiMode.Logical
+        }
+        val (versionName, versionCode) = readBundleVersion()
+        val buildInfo = AppBuildInfo(
+            versionName = versionName,
+            versionCode = versionCode,
+            systemReducedMotion = readSystemReducedMotion(),
+            systemReducedMotionProvider = { readSystemReducedMotion() },
+            storeLabel = APP_STORE_LABEL,
+        )
+        return IOSApplication(
+            ParatrooperTacticalGdxGame(
+                buildInfo = buildInfo,
+                onRateApp = { openRateApp() },
+                safeInsetsPxProvider = { readSafeAreaInsets() },
+                onHapticTap = { durationMs -> triggerHaptic(durationMs) },
+            ),
+            config,
+        ).also { iosApplication = it }
+    }
+
+    private fun triggerHaptic(durationMs: Int) {
+        runOnMainThread {
+            try {
+                when {
+                    durationMs >= 50 -> {
+                        val gen = errorNotification
+                            ?: UINotificationFeedbackGenerator().also { errorNotification = it }
+                        gen.prepare()
+                        gen.notificationOccurred(UINotificationFeedbackType.Error)
+                    }
+                    durationMs >= 30 -> {
+                        val gen = heavyImpact
+                            ?: createImpactGenerator(UIImpactFeedbackStyle.Heavy).also { heavyImpact = it }
+                        gen.prepare()
+                        gen.impactOccurred()
+                    }
+                    durationMs >= 20 -> {
+                        val gen = mediumImpact
+                            ?: createImpactGenerator(UIImpactFeedbackStyle.Medium).also { mediumImpact = it }
+                        gen.prepare()
+                        gen.impactOccurred()
+                    }
+                    else -> {
+                        val gen = lightImpact
+                            ?: createImpactGenerator(UIImpactFeedbackStyle.Light).also { lightImpact = it }
+                        gen.prepare()
+                        gen.impactOccurred()
+                    }
+                }
+            } catch (_: Throwable) {
+                // Ignore simulator/hardware haptic failures.
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun createImpactGenerator(style: UIImpactFeedbackStyle): UIImpactFeedbackGenerator =
+        UIImpactFeedbackGenerator(style)
+
+    private fun openRateApp() {
+        runOnMainThread {
+            try {
+                val reviewUrl = AppStoreLinks.writeReviewUrl(APPLE_APP_ID)
+                if (reviewUrl != null) {
+                    UIApplication.getSharedApplication().openURL(
+                        NSURL(reviewUrl),
+                        UIApplicationOpenURLOptions(),
+                        VoidBooleanBlock { },
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    org.robovm.apple.storekit.SKStoreReviewController.requestReview()
+                }
+            } catch (_: Throwable) {
+                // Best-effort rating trigger; never crash the game.
+            }
+        }
+    }
+
+    private fun runOnMainThread(block: () -> Unit) {
+        if (NSThread.isCurrentThreadMainThread()) {
+            block()
+        } else {
+            DispatchQueue.getMainQueue().async { block() }
+        }
+    }
+
+    private fun readBundleVersion(): Pair<String, Long> {
+        return try {
+            val bundle = NSBundle.getMainBundle()
+            val versionName = bundle.getInfoDictionaryObject("CFBundleShortVersionString")
+                ?.toString()
+                ?.takeIf { it.isNotBlank() }
+                ?: DEFAULT_VERSION_NAME
+            val versionCode = bundle.getInfoDictionaryObject("CFBundleVersion")
+                ?.toString()
+                ?.toLongOrNull()
+                ?: DEFAULT_VERSION_CODE
+            versionName to versionCode
+        } catch (_: Throwable) {
+            DEFAULT_VERSION_NAME to DEFAULT_VERSION_CODE
+        }
+    }
+
+    private fun readSafeAreaInsets(): Pair<Float, Float> {
+        return try {
+            val insets = iosApplication?.uiWindow?.safeAreaInsets ?: return 0f to 0f
+            insets.top.toFloat() to insets.bottom.toFloat()
+        } catch (_: Throwable) {
+            0f to 0f
+        }
+    }
+
+    private fun readSystemReducedMotion(): Boolean {
+        return try {
+            UIAccessibilityGlobals.isReduceMotionEnabled()
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    companion object {
+        private const val DEFAULT_VERSION_NAME = "1.0.0"
+        private const val DEFAULT_VERSION_CODE = 1L
+        private const val APP_STORE_LABEL = "App Store"
+
+        // Numeric Apple app ID from App Store Connect (`cicd/apps.json` `apple_app_id`).
+        private const val APPLE_APP_ID = ""
+
+        @JvmStatic
+        fun main(argv: Array<String>) {
+            val pool = NSAutoreleasePool()
+            // Register @CustomClass before UIApplication.main so iOS 27 UIKit resolves IOSSceneDelegate.
+            ObjCClass.getByType(IOSSceneDelegate::class.java)
+            UIApplication.main<UIApplication, IOSLauncher>(argv, null, IOSLauncher::class.java)
+            pool.close()
+        }
+    }
+}

@@ -152,12 +152,14 @@ class TacticalRenderer(
         reducedMotion: Boolean,
         visibleBottomY: Float = 0f,
         visibleTopY: Float = TacticalEngine.WORLD_H,
+        visibleLeftX: Float = 0f,
+        visibleRightX: Float = TacticalEngine.WORLD_W,
     ) {
-        // 1. 16-bit night-city backdrop (cover-scaled from GROUND_Y to visibleTopY)
-        drawBackdrop(shapes, batch, visibleBottomY, visibleTopY)
+        // 1. 16-bit night-city backdrop (cover-scaled from GROUND_Y to visibleTopY across full width)
+        drawBackdrop(shapes, batch, visibleBottomY, visibleTopY, visibleLeftX, visibleRightX)
 
         // 2. Night-ops atmosphere (parallax stars, searchlights, radar grid & ground apron)
-        drawAtmosphereAndGround(shapes, engine, reducedMotion, visibleBottomY, visibleTopY)
+        drawAtmosphereAndGround(shapes, engine, reducedMotion, visibleBottomY, visibleTopY, visibleLeftX, visibleRightX)
         drawRadarAndAimLines(shapes, engine, reducedMotion)
 
         // 3. Single batched 16-bit sprite & animation pass
@@ -176,18 +178,21 @@ class TacticalRenderer(
         batch: SpriteBatch,
         visibleBottomY: Float,
         visibleTopY: Float,
+        visibleLeftX: Float,
+        visibleRightX: Float,
     ) {
+        val visibleW = visibleRightX - visibleLeftX
         val tex = sprites.bgNightCity
         if (tex == null) {
             shapes.begin(ShapeRenderer.ShapeType.Filled)
             shapes.color = GameUiPalette.BG_CANVAS
-            shapes.rect(0f, visibleBottomY, TacticalEngine.WORLD_W, visibleTopY - visibleBottomY)
+            shapes.rect(visibleLeftX, visibleBottomY, visibleW, visibleTopY - visibleBottomY)
             shapes.end()
             return
         }
 
         val skyH = (visibleTopY - TacticalEngine.GROUND_Y).coerceAtLeast(TacticalEngine.WORLD_H - TacticalEngine.GROUND_Y)
-        val scale = max(TacticalEngine.WORLD_W / tex.width.toFloat(), skyH / tex.height.toFloat())
+        val scale = max(visibleW / tex.width.toFloat(), skyH / tex.height.toFloat())
         val drawW = tex.width * scale
         val drawH = tex.height * scale
         val drawX = (TacticalEngine.WORLD_W - drawW) * 0.5f
@@ -206,7 +211,10 @@ class TacticalRenderer(
         reducedMotion: Boolean,
         visibleBottomY: Float,
         visibleTopY: Float,
+        visibleLeftX: Float,
+        visibleRightX: Float,
     ) {
+        val visibleW = visibleRightX - visibleLeftX
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
@@ -231,17 +239,17 @@ class TacticalRenderer(
 
         // Seamless dark steel ground deck extending down to visibleBottomY (no letterbox bar)
         shapes.setColor(0.055f, 0.082f, 0.157f, 1f)
-        shapes.rect(0f, visibleBottomY, TacticalEngine.WORLD_W, TacticalEngine.GROUND_Y - visibleBottomY)
+        shapes.rect(visibleLeftX, visibleBottomY, visibleW, TacticalEngine.GROUND_Y - visibleBottomY)
         shapes.setColor(0.082f, 0.118f, 0.212f, 0.65f)
-        shapes.rect(0f, TacticalEngine.GROUND_Y - 10f, TacticalEngine.WORLD_W, 10f)
+        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y - 10f, visibleW, 10f)
 
         // Multi-pass glowing emerald-cyan horizon barrier
         shapes.setColor(0.204f, 0.827f, 0.600f, 0.20f)
-        shapes.rect(0f, TacticalEngine.GROUND_Y - 3f, TacticalEngine.WORLD_W, 8f)
+        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y - 3f, visibleW, 8f)
         shapes.setColor(0.204f, 0.827f, 0.600f, 0.72f)
-        shapes.rect(0f, TacticalEngine.GROUND_Y - 1f, TacticalEngine.WORLD_W, 3.5f)
+        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y - 1f, visibleW, 3.5f)
         shapes.setColor(0.84f, 0.98f, 0.96f, 0.95f)
-        shapes.rect(0f, TacticalEngine.GROUND_Y, TacticalEngine.WORLD_W, 1.5f)
+        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y, visibleW, 1.5f)
 
         // Spatial 4L / 4R perimeter breach slots embedded into ground deck
         drawGroundBreachSlots(shapes, engine.leftLandedCount, isLeft = true, engine = engine, reducedMotion = reducedMotion)

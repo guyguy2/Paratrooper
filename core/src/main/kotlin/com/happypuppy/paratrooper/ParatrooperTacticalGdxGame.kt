@@ -32,6 +32,8 @@ class ParatrooperTacticalGdxGame(
     private val buildInfo: AppBuildInfo,
     private val onRateApp: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
+    private val safeInsetsPxProvider: () -> Pair<Float, Float> = { 0f to 0f },
+    private val onHapticTap: ((Int) -> Unit)? = null,
 ) : ApplicationAdapter() {
 
     private lateinit var camera: OrthographicCamera
@@ -51,6 +53,8 @@ class ParatrooperTacticalGdxGame(
     private val startupSplash = StartupSplashController()
     private val scratchVec = Vector2()
 
+    private var visibleLeftX = 0f
+    private var visibleRightX = TacticalEngine.WORLD_W
     private var visibleBottomY = 0f
     private var visibleTopY = TacticalEngine.WORLD_H
     private var baseCameraY = TacticalEngine.WORLD_H * 0.5f
@@ -96,7 +100,7 @@ class ParatrooperTacticalGdxGame(
         userReducedMotion = saved.reducedMotion
         showFps = saved.showFps
 
-        audioJuice = AudioAndJuice(minRepeatMs = 45L).apply {
+        audioJuice = AudioAndJuice(minRepeatMs = 45L, onHapticTap = onHapticTap).apply {
             soundEnabled = saved.soundEnabled
             musicEnabled = saved.musicEnabled
             hapticsEnabled = saved.hapticsEnabled
@@ -121,13 +125,26 @@ class ParatrooperTacticalGdxGame(
     private fun applyEdgeToEdgeViewport(width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
         viewport.update(width, height, false)
+        val extraW = (viewport.worldWidth - TacticalEngine.WORLD_W).coerceAtLeast(0f)
+        visibleLeftX = -extraW * 0.5f
+        visibleRightX = TacticalEngine.WORLD_W + extraW * 0.5f
         val extraH = (viewport.worldHeight - TacticalEngine.WORLD_H).coerceAtLeast(0f)
         visibleBottomY = -extraH * 0.35f
         visibleTopY = TacticalEngine.WORLD_H + extraH * 0.65f
         baseCameraY = visibleBottomY + viewport.worldHeight * 0.5f
         camera.position.set(TacticalEngine.WORLD_W * 0.5f, baseCameraY, 0f)
         camera.update()
-        hudAndModals.updateViewportBounds(visibleBottomY, visibleTopY)
+        val (providerTopPx, _) = safeInsetsPxProvider()
+        val topPx = maxOf(providerTopPx, Gdx.graphics.safeInsetTop.toFloat())
+        val scaleY = viewport.worldHeight / Gdx.graphics.height.coerceAtLeast(1).toFloat()
+        val safeTopWorld = topPx * scaleY
+        hudAndModals.updateViewportBounds(
+            bottomY = visibleBottomY,
+            topY = visibleTopY,
+            leftX = visibleLeftX,
+            rightX = visibleRightX,
+            safeTopWorld = safeTopWorld,
+        )
     }
 
     private fun createInputProcessor(): InputAdapter = object : InputAdapter() {
@@ -461,6 +478,8 @@ class ParatrooperTacticalGdxGame(
                 reducedMotion = audioJuice.reducedMotion,
                 visibleBottomY = visibleBottomY,
                 visibleTopY = visibleTopY,
+                visibleLeftX = visibleLeftX,
+                visibleRightX = visibleRightX,
             )
 
             // Reset camera for crisp unshaken HUD and modal overlays
@@ -615,10 +634,10 @@ class ParatrooperTacticalGdxGame(
     }
 
     companion object {
-        internal fun playStoreMarketUri(packageName: String): String =
+        fun playStoreMarketUri(packageName: String): String =
             "market://details?id=$packageName"
 
-        internal fun playStoreWebUrl(packageName: String): String =
+        fun playStoreWebUrl(packageName: String): String =
             "https://play.google.com/store/apps/details?id=$packageName"
     }
 }

@@ -117,6 +117,7 @@ play {
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("com.badlogicgames.gdx:gdx:$gdxVersion")
     implementation("com.badlogicgames.gdx:gdx-backend-android:$gdxVersion")
@@ -151,4 +152,9 @@ val copyAndroidNatives = tasks.register("copyAndroidNatives") {
 
 tasks.named("preBuild") {
     dependsOn(copyAndroidNatives)
+}
+
+// Keep existing cicd/ scripts (`./gradlew testDebugUnitTest`) running :core unit tests too.
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn(":core:test")
 }
