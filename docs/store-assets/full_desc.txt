@@ -1,5 +1,7 @@
 Paratrooper is a fast, modern night-ops tactical reimagining of the 1982 arcade defense classic, crafted for smooth touch play on Android.
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 Hold and drag anywhere across the night sky to aim your twin-rail autocannon, unleash rechargeable Flak airbursts to clear dense drops, and choose tactical upgrades between waves. Protect your bunker hull from diving jets and stop four paratroopers from breaching either flank.
 
 KEY FEATURES
