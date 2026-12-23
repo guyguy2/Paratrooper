@@ -27,7 +27,11 @@
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>MinimumOSVersion</key>
-    <string>14.0</string>
+    <string>15.0</string>
+    <key>UIRequiredDeviceCapabilities</key>
+    <array>
+        <string>arm64</string>
+    </array>
     <key>UIDeviceFamily</key>
     <array>
         <integer>1</integer>
