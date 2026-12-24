@@ -67,6 +67,7 @@ class TacticalHudAndModals(
 
     // Modal cards (width 420 <= TacticalUiTokens.CARD_MAX_W)
     val readyCard = HitRect(60f, 232f, 420f, 448f)
+    val readyBestPill = HitRect(152f, 422f, 236f, 36f)
     val readyPlayBtn = HitRect(108f, 338f, 324f, 54f)
     val readySettingsBtn = HitRect(108f, 268f, 324f, 50f)
 
@@ -86,7 +87,7 @@ class TacticalHudAndModals(
     val upgradeCard2 = HitRect(84f, 270f, 372f, 114f)
 
     val gameOverCard = HitRect(60f, 210f, 420f, 480f)
-    val newBestPill = HitRect(195f, 594f, 150f, 28f)
+    val newBestPill = HitRect(184f, 592f, 172f, 32f)
     val gameOverPlayAgainBtn = HitRect(108f, 358f, 324f, 54f)
     val gameOverSettingsBtn = HitRect(108f, 288f, 154f, 50f)
     val gameOverMenuBtn = HitRect(278f, 288f, 154f, 50f)
@@ -106,8 +107,8 @@ class TacticalHudAndModals(
     val settingsDoneBtn = HitRect(108f, 108f, 324f, 52f)
 
     private val versionPillText = "Version ${buildInfo.versionName} (${buildInfo.versionCode})"
-    private val versionPillRect = HitRect(98f, 378f, 174f, 26f)
-    private val trustPillRect = HitRect(98f, 342f, 344f, 26f)
+    val versionPillRect = HitRect(98f, 374f, 206f, 30f)
+    val trustPillRect = HitRect(96f, 336f, 348f, 30f)
     private val wavePillRect = HitRect(204f, 0f, 112f, 32f)
     private val upgradePillRect = HitRect(204f, 0f, 112f, 24f)
 
@@ -404,7 +405,15 @@ class TacticalHudAndModals(
         )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawOutlinedRoundedRect(
-            shapes, 168f, 424f, 204f, 32f, 16f, 1f, GameUiPalette.BORDER_SUBTLE, GameUiPalette.SURFACE_CONTAINER_LOW,
+            shapes,
+            readyBestPill.x,
+            readyBestPill.y,
+            readyBestPill.w,
+            readyBestPill.h,
+            readyBestPill.h * 0.5f,
+            1f,
+            GameUiPalette.BORDER_SUBTLE,
+            GameUiPalette.SURFACE_CONTAINER_LOW,
         )
         GameUiPrimitives.drawButtonFilled(shapes, readyPlayBtn, GameUiPalette.ACCENT_PRIMARY, TacticalUiTokens.RADIUS_MD)
         GameUiPrimitives.drawOutlinedRoundedRect(
@@ -421,14 +430,14 @@ class TacticalHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PARATROOPER", 270f, 642f, 1.85f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "TACTICAL COMMAND", 270f, 602f, 1.08f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Hold & drag to aim autocannon", 270f, 554f, 0.96f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Tap FLAK when charged for airburst", 270f, 524f, 0.96f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Defend Bunker HP & stop 4-trooper breach", 270f, 494f, 0.92f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST SCORE  ${pad5(engine.highScore)}", 270f, 440f, 0.98f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DEPLOY", readyPlayBtn.centerX, readyPlayBtn.centerY, 1.28f, GameUiPalette.DARK_INK)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", readySettingsBtn.centerX, readySettingsBtn.centerY, 1.08f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PARATROOPER", 270f, 642f, TacticalUiTokens.MENU_TITLE_HERO, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "TACTICAL COMMAND", 270f, 600f, TacticalUiTokens.MENU_SUBTITLE, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Hold & drag to aim autocannon", 270f, 554f, TacticalUiTokens.MENU_BODY, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Tap FLAK when charged for airburst", 270f, 522f, TacticalUiTokens.MENU_BODY, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Defend Bunker HP & stop 4-trooper breach", 270f, 490f, TacticalUiTokens.MENU_BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST SCORE  ${pad5(engine.highScore)}", readyBestPill.centerX, readyBestPill.centerY, TacticalUiTokens.MENU_PILL, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "DEPLOY", readyPlayBtn.centerX, readyPlayBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY, GameUiPalette.DARK_INK)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", readySettingsBtn.centerX, readySettingsBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -456,21 +465,21 @@ class TacticalHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", 270f, 642f, 1.78f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", 270f, 640f, TacticalUiTokens.MENU_TITLE_PAUSED, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(
             batch,
             font,
             layout,
             "WAVE ${pad2(engine.wave)}  |  SCORE ${pad5(engine.score)}  |  BEST ${pad5(engine.highScore)}",
             270f,
-            592f,
-            0.90f,
+            590f,
+            TacticalUiTokens.MENU_STAT_COMPACT,
             GameUiPalette.TEXT_SECONDARY,
         )
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", pauseResumeBtn.centerX, pauseResumeBtn.centerY, 1.25f, GameUiPalette.DARK_INK)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", pauseSettingsBtn.centerX, pauseSettingsBtn.centerY, 1.08f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESTART", pauseRestartBtn.centerX, pauseRestartBtn.centerY, 1.08f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", pauseMenuBtn.centerX, pauseMenuBtn.centerY, 1.04f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", pauseResumeBtn.centerX, pauseResumeBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY_COMPACT, GameUiPalette.DARK_INK)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", pauseSettingsBtn.centerX, pauseSettingsBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESTART", pauseRestartBtn.centerX, pauseRestartBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", pauseMenuBtn.centerX, pauseMenuBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY_MUTED, GameUiPalette.TEXT_SECONDARY)
         batch.end()
     }
 
@@ -509,10 +518,10 @@ class TacticalHudAndModals(
         }
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, title, 270f, 560f, 1.30f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, warning, 270f, 514f, 0.96f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CANCEL (STAY)", confirmCancelBtn.centerX, confirmCancelBtn.centerY, 1.15f, GameUiPalette.DARK_INK)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, acceptLabel, confirmAcceptBtn.centerX, confirmAcceptBtn.centerY, 1.10f, GameUiPalette.DARK_INK)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, title, 270f, 560f, TacticalUiTokens.MENU_TITLE_CONFIRM, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, warning, 270f, 514f, TacticalUiTokens.MENU_BODY_CONFIRM, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "CANCEL (STAY)", confirmCancelBtn.centerX, confirmCancelBtn.centerY, TacticalUiTokens.MENU_CTA_CONFIRM, GameUiPalette.DARK_INK)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, acceptLabel, confirmAcceptBtn.centerX, confirmAcceptBtn.centerY, TacticalUiTokens.MENU_CTA_CONFIRM_ACCEPT, GameUiPalette.DARK_INK)
         batch.end()
     }
 
@@ -539,31 +548,31 @@ class TacticalHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "WAVE ${pad2(engine.wave)} CLEARED", 270f, 728f, 1.58f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CHOOSE ONE TACTICAL UPGRADE", 270f, 688f, 0.96f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "WAVE ${pad2(engine.wave)} CLEARED", 270f, 728f, TacticalUiTokens.MENU_TITLE_WAVE, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "CHOOSE ONE TACTICAL UPGRADE", 270f, 686f, TacticalUiTokens.MENU_SUBTITLE_COMPACT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 0: RAPID_LOADER
-        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.RAPID_LOADER.title, upgradeCard0.x + 26f, upgradeCard0.y + 92f, 1.12f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "+20% Autocannon Fire Rate", upgradeCard0.x + 26f, upgradeCard0.y + 60f, 0.94f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Lv.${engine.rapidLoaderStacks} -> Lv.${engine.rapidLoaderStacks + 1}", upgradeCard0.x + 26f, upgradeCard0.y + 30f, 0.86f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.RAPID_LOADER.title, upgradeCard0.x + 26f, upgradeCard0.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "+20% Autocannon Fire Rate", upgradeCard0.x + 26f, upgradeCard0.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "Lv.${engine.rapidLoaderStacks} -> Lv.${engine.rapidLoaderStacks + 1}", upgradeCard0.x + 26f, upgradeCard0.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 1: WIDE_FLAK
-        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.WIDE_FLAK.title, upgradeCard1.x + 26f, upgradeCard1.y + 92f, 1.12f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawLeftText(batch, font, "+25% Flak Radius & -1.0s CD (Min 3.0s)", upgradeCard1.x + 26f, upgradeCard1.y + 60f, 0.88f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Lv.${engine.wideFlakStacks}  |  CD ${formatTenths(engine.effectiveFlakCooldown)}s", upgradeCard1.x + 26f, upgradeCard1.y + 30f, 0.86f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.WIDE_FLAK.title, upgradeCard1.x + 26f, upgradeCard1.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawLeftText(batch, font, "+25% Flak Radius & -1.0s CD (Min 3.0s)", upgradeCard1.x + 26f, upgradeCard1.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC_LONG, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "Lv.${engine.wideFlakStacks}  |  CD ${formatTenths(engine.effectiveFlakCooldown)}s", upgradeCard1.x + 26f, upgradeCard1.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 2: BUNKER_REPAIR
         val nextHp = minOf(engine.maxBunkerHp, engine.bunkerHp + 1)
-        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.BUNKER_REPAIR.title, upgradeCard2.x + 26f, upgradeCard2.y + 92f, 1.12f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawLeftText(batch, font, "+1 Bunker HP (Max 3) & -1 Landed / Side", upgradeCard2.x + 26f, upgradeCard2.y + 60f, 0.88f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "HP ${engine.bunkerHp}/${engine.maxBunkerHp} -> $nextHp/${engine.maxBunkerHp}  |  Breach L:${engine.leftLandedCount} R:${engine.rightLandedCount}", upgradeCard2.x + 26f, upgradeCard2.y + 30f, 0.82f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.BUNKER_REPAIR.title, upgradeCard2.x + 26f, upgradeCard2.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawLeftText(batch, font, "+1 Bunker HP (Max 3) & -1 Landed / Side", upgradeCard2.x + 26f, upgradeCard2.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC_LONG, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, "HP ${engine.bunkerHp}/${engine.maxBunkerHp} -> $nextHp/${engine.maxBunkerHp}  |  Breach L:${engine.leftLandedCount} R:${engine.rightLandedCount}", upgradeCard2.x + 26f, upgradeCard2.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT_LONG, GameUiPalette.TEXT_SECONDARY)
 
         val nextWaveHint = if (engine.wave + 1 == TacticalEngine.SAPPER_START_WAVE) {
             "Wave 04 incoming: Watch for Sapper rushers!"
         } else {
             "Tap an upgrade card to launch Wave ${pad2(engine.wave + 1)}"
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, nextWaveHint, 270f, 214f, 0.90f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, nextWaveHint, 270f, 216f, TacticalUiTokens.MENU_HINT, GameUiPalette.TEXT_SECONDARY)
         batch.end()
     }
 
@@ -609,7 +618,7 @@ class TacticalHudAndModals(
         )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         if (engine.isNewBest) {
-            GameUiPrimitives.drawButtonFilled(shapes, newBestPill, GameUiPalette.ACCENT_SUCCESS, 14f)
+            GameUiPrimitives.drawButtonFilled(shapes, newBestPill, GameUiPalette.ACCENT_SUCCESS, newBestPill.h * 0.5f)
         }
         GameUiPrimitives.drawButtonFilled(shapes, gameOverPlayAgainBtn, GameUiPalette.ACCENT_PRIMARY, TacticalUiTokens.RADIUS_MD)
         drawSecondaryButton(shapes, gameOverSettingsBtn)
@@ -617,16 +626,16 @@ class TacticalHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "GAME OVER", 270f, 652f, 1.82f, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "GAME OVER", 270f, 652f, TacticalUiTokens.MENU_TITLE_LARGE, GameUiPalette.ACCENT_DANGER)
         if (engine.isNewBest) {
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "NEW BEST!", newBestPill.centerX, newBestPill.centerY, 0.98f, GameUiPalette.DARK_INK)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "NEW BEST!", newBestPill.centerX, newBestPill.centerY, TacticalUiTokens.MENU_PILL, GameUiPalette.DARK_INK)
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SCORE ${pad5(engine.score)}  |  BEST ${pad5(engine.highScore)}", 270f, 558f, 1.08f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "WAVES CLEARED: ${pad2(engine.wavesCleared)}", 270f, 522f, 1.02f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, engine.endReason.ifEmpty { "SECTOR OVERRUN" }, 270f, 486f, 0.98f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PLAY AGAIN", gameOverPlayAgainBtn.centerX, gameOverPlayAgainBtn.centerY, 1.24f, GameUiPalette.DARK_INK)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", gameOverSettingsBtn.centerX, gameOverSettingsBtn.centerY, 1.02f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", gameOverMenuBtn.centerX, gameOverMenuBtn.centerY, 1.02f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SCORE ${pad5(engine.score)}  |  BEST ${pad5(engine.highScore)}", 270f, 558f, TacticalUiTokens.MENU_STAT_PRIMARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "WAVES CLEARED: ${pad2(engine.wavesCleared)}", 270f, 520f, TacticalUiTokens.MENU_STAT_SECONDARY, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, engine.endReason.ifEmpty { "SECTOR OVERRUN" }, 270f, 482f, TacticalUiTokens.MENU_STAT_REASON, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PLAY AGAIN", gameOverPlayAgainBtn.centerX, gameOverPlayAgainBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY_COMPACT, GameUiPalette.DARK_INK)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", gameOverSettingsBtn.centerX, gameOverSettingsBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", gameOverMenuBtn.centerX, gameOverMenuBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -662,8 +671,8 @@ class TacticalHudAndModals(
         drawGroupedCard(shapes, settingsAboutCard)
 
         // Version & Offline-first trust pills inside About card
-        GameUiPrimitives.drawRoundedRectFilled(shapes, versionPillRect.x, versionPillRect.y, versionPillRect.w, versionPillRect.h, 13f, GameUiPalette.SURFACE_ELEVATED)
-        GameUiPrimitives.drawRoundedRectFilled(shapes, trustPillRect.x, trustPillRect.y, trustPillRect.w, trustPillRect.h, 13f, GameUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, versionPillRect.x, versionPillRect.y, versionPillRect.w, versionPillRect.h, versionPillRect.h * 0.5f, GameUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, trustPillRect.x, trustPillRect.y, trustPillRect.w, trustPillRect.h, trustPillRect.h * 0.5f, GameUiPalette.SURFACE_ELEVATED)
 
         // Inset row dividers
         shapes.color = GameUiPalette.BORDER_SUBTLE
@@ -687,44 +696,56 @@ class TacticalHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawLeftText(batch, font, "SETTINGS", 84f, 830f, 1.42f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "X", settingsCloseBtn.centerX, settingsCloseBtn.centerY, 1.15f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "SETTINGS", 84f, settingsCloseBtn.centerY, TacticalUiTokens.SETTINGS_HEADER, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "X", settingsCloseBtn.centerX, settingsCloseBtn.centerY, TacticalUiTokens.SETTINGS_CLOSE_ICON, GameUiPalette.TEXT_PRIMARY)
 
         // Section 1: AUDIO & FEEDBACK
-        GameUiPrimitives.drawLeftText(batch, font, "AUDIO & FEEDBACK", 84f, 778f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Sound Effects", 98f, settingsSoundRow.centerY + 11f, 1.04f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Haptics", 98f, settingsHapticsRow.centerY + 11f, 1.04f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "AUDIO & FEEDBACK", 84f, 771f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Sound Effects", 98f, settingsSoundRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Haptics", 98f, settingsHapticsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
 
         // Section 2: ACCESSIBILITY & DISPLAY
-        GameUiPrimitives.drawLeftText(batch, font, "ACCESSIBILITY & DISPLAY", 84f, 626f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ACCESSIBILITY & DISPLAY", 84f, 619f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
         val motionLabel = if (systemReducedMotion) "Reduced Motion (OS)" else "Reduced Motion"
-        GameUiPrimitives.drawLeftText(batch, font, motionLabel, 98f, settingsMotionRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Show FPS Counter", 98f, settingsFpsRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, motionLabel, 98f, settingsMotionRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Show FPS Counter", 98f, settingsFpsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
 
         // Section 3: ABOUT & DATA
-        GameUiPrimitives.drawLeftText(batch, font, "ABOUT & DATA", 84f, 474f, 0.86f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ABOUT & DATA", 84f, 467f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
         val aboutLogo = loadHappyPuppyLogoIfAvailable()
         if (aboutLogo != null) {
             val aspect = aboutLogo.width.toFloat() / aboutLogo.height.coerceAtLeast(1).toFloat()
             val logoW = 64f
             val logoH = logoW / aspect
             batch.setColor(1f, 1f, 1f, 1f)
-            batch.draw(aboutLogo, 384f, 386f, logoW, logoH)
+            batch.draw(aboutLogo, 384f, 390f, logoW, logoH)
         }
-        GameUiPrimitives.drawLeftText(batch, font, "Paratrooper", 98f, 436f, 1.08f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, versionPillText, versionPillRect.centerX, versionPillRect.centerY, 0.82f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Paratrooper", 98f, 426f, TacticalUiTokens.SETTINGS_APP_TITLE, GameUiPalette.TEXT_PRIMARY)
+        val versionMaxW = versionPillRect.w - 16f
+        font.data.setScale(TacticalUiTokens.SETTINGS_VERSION_PILL * GameUiPrimitives.fontUnitScale)
+        layout.setText(font, versionPillText)
+        val versionScale = if (layout.width > versionMaxW && layout.width > 0f) {
+            TacticalUiTokens.SETTINGS_VERSION_PILL * (versionMaxW / layout.width)
+        } else {
+            TacticalUiTokens.SETTINGS_VERSION_PILL
+        }
+        GameUiPrimitives.drawCenteredText(batch, font, layout, versionPillText, versionPillRect.centerX, versionPillRect.centerY, versionScale, GameUiPalette.ACCENT_PRIMARY)
         val trustText = "Offline - Ad-free - No data collected"
         val trustMaxW = trustPillRect.w - 16f
-        font.data.setScale(0.78f * GameUiPrimitives.fontUnitScale)
+        font.data.setScale(TacticalUiTokens.SETTINGS_TRUST_PILL * GameUiPrimitives.fontUnitScale)
         layout.setText(font, trustText)
-        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.78f * (trustMaxW / layout.width) else 0.78f
+        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) {
+            TacticalUiTokens.SETTINGS_TRUST_PILL * (trustMaxW / layout.width)
+        } else {
+            TacticalUiTokens.SETTINGS_TRUST_PILL
+        }
         GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, trustPillRect.centerX, trustPillRect.centerY, trustScale, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawLeftText(batch, font, "Happy Puppy Apps", 98f, 328f, 0.88f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Rate Us", 98f, settingsRateRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawRightText(batch, font, layout, buildInfo.storeLabel, 394f, settingsRateRow.centerY + 10f, 0.86f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Reset High Score", 98f, settingsResetBestRow.centerY + 11f, 1.02f, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Happy Puppy Apps", 98f, 317f, TacticalUiTokens.SETTINGS_COLOPHON, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Rate Us", 98f, settingsRateRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawRightCenteredText(batch, font, layout, buildInfo.storeLabel, 394f, settingsRateRow.centerY, TacticalUiTokens.SETTINGS_STORE_LABEL, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Reset High Score", 98f, settingsResetBestRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.ACCENT_DANGER)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", settingsDoneBtn.centerX, settingsDoneBtn.centerY, 1.22f, GameUiPalette.DARK_INK)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", settingsDoneBtn.centerX, settingsDoneBtn.centerY, TacticalUiTokens.SETTINGS_DONE_CTA, GameUiPalette.DARK_INK)
         batch.end()
     }
 

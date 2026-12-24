@@ -326,6 +326,23 @@ object GameUiPrimitives {
         font.draw(batch, text, x, y)
     }
 
+    fun drawLeftCenteredText(
+        batch: SpriteBatch,
+        font: BitmapFont,
+        layout: GlyphLayout,
+        text: String,
+        x: Float,
+        centerY: Float,
+        scale: Float = 1f,
+        color: Color = GameUiPalette.TEXT_PRIMARY,
+    ) {
+        font.data.setScale(scale * fontUnitScale)
+        font.color = color
+        layout.setText(font, text)
+        val capAscentLift = 4.2f * scale
+        font.draw(batch, layout, x, centerY + layout.height * 0.5f + capAscentLift)
+    }
+
     fun drawRightText(
         batch: SpriteBatch,
         font: BitmapFont,
@@ -340,5 +357,22 @@ object GameUiPrimitives {
         font.color = color
         layout.setText(font, text)
         font.draw(batch, layout, rightX - layout.width, y)
+    }
+
+    fun drawRightCenteredText(
+        batch: SpriteBatch,
+        font: BitmapFont,
+        layout: GlyphLayout,
+        text: String,
+        rightX: Float,
+        centerY: Float,
+        scale: Float = 1f,
+        color: Color = GameUiPalette.TEXT_PRIMARY,
+    ) {
+        font.data.setScale(scale * fontUnitScale)
+        font.color = color
+        layout.setText(font, text)
+        val capAscentLift = 4.2f * scale
+        font.draw(batch, layout, rightX - layout.width, centerY + layout.height * 0.5f + capAscentLift)
     }
 }

@@ -116,6 +116,126 @@ class TacticalUxGuardTest {
     }
 
     @Test
+    fun `menuAndSettingsTypographyScalesMeetReadabilityFloorsAndFitContainers`() {
+        val hud = TacticalHudAndModals(AppBuildInfo("1.0.0", 1L, false))
+        val fntFile = File(resolveAppDir(), "src/main/assets/fonts/tactical_ui.fnt")
+        assertTrue("tactical_ui.fnt must exist", fntFile.exists())
+
+        val charAdvance = mutableMapOf<Int, Int>()
+        val charRegex = Regex("""char id=(\d+).*?xadvance=(-?\d+)""")
+        for (line in fntFile.readLines()) {
+            val match = charRegex.find(line) ?: continue
+            charAdvance[match.groupValues[1].toInt()] = match.groupValues[2].toInt()
+        }
+        val fixedDigitAdvance = ('0'..'9').maxOf { charAdvance[it.code] ?: 20 }
+        val spaceAdvance = charAdvance[' '.code] ?: 10
+        val unitScale = GameUiPrimitives.fontUnitScale
+
+        fun measureWidth(text: String, scale: Float): Float {
+            var adv = 0
+            for (ch in text) {
+                adv += if (ch in '0'..'9') fixedDigitAdvance else (charAdvance[ch.code] ?: spaceAdvance)
+            }
+            return adv * scale * unitScale
+        }
+
+        // Verify readability floors across all menus and focused sizing on Settings
+        assertTrue("Ready hero title scale must be >= 2.0", TacticalUiTokens.MENU_TITLE_HERO >= 2.0f)
+        assertTrue("Menu body scale must be >= 1.0", TacticalUiTokens.MENU_BODY >= 1.0f)
+        assertTrue("Menu secondary CTA scale must be >= 1.16", TacticalUiTokens.MENU_CTA_SECONDARY >= 1.16f)
+        assertTrue("Settings header scale must be >= 1.65", TacticalUiTokens.SETTINGS_HEADER >= 1.65f)
+        assertTrue("Settings section header scale must be >= 1.04", TacticalUiTokens.SETTINGS_SECTION_HEADER >= 1.04f)
+        assertTrue("Settings row label scale must be >= 1.20", TacticalUiTokens.SETTINGS_ROW_LABEL >= 1.20f)
+        assertTrue("Settings version pill scale must be >= 1.0", TacticalUiTokens.SETTINGS_VERSION_PILL >= 1.0f)
+        assertTrue("Settings trust pill scale must be >= 0.96", TacticalUiTokens.SETTINGS_TRUST_PILL >= 0.96f)
+        assertTrue("Settings colophon scale must be >= 1.05", TacticalUiTokens.SETTINGS_COLOPHON >= 1.05f)
+        assertTrue("Settings Done CTA scale must be >= 1.40", TacticalUiTokens.SETTINGS_DONE_CTA >= 1.40f)
+        // Settings row labels must be noticeably larger than general menu body copy
+        assertTrue(
+            "Settings row labels should be larger than general menu body copy",
+            TacticalUiTokens.SETTINGS_ROW_LABEL > TacticalUiTokens.MENU_BODY + 0.14f,
+        )
+
+        // All scales stay strictly downsampled (<= 1.0) on the 36px BMFont atlas
+        val allMenuScales = listOf(
+            TacticalUiTokens.MENU_TITLE_HERO,
+            TacticalUiTokens.MENU_TITLE_LARGE,
+            TacticalUiTokens.MENU_TITLE_PAUSED,
+            TacticalUiTokens.MENU_TITLE_WAVE,
+            TacticalUiTokens.MENU_TITLE_CONFIRM,
+            TacticalUiTokens.MENU_SUBTITLE,
+            TacticalUiTokens.MENU_BODY,
+            TacticalUiTokens.MENU_CTA_PRIMARY,
+            TacticalUiTokens.SETTINGS_HEADER,
+            TacticalUiTokens.SETTINGS_ROW_LABEL,
+            TacticalUiTokens.SETTINGS_DONE_CTA,
+        )
+        for (scale in allMenuScales) {
+            assertTrue(
+                "Scale $scale * $unitScale exceeds 1.0 native BMFont atlas size",
+                scale * unitScale <= 1.0f,
+            )
+        }
+
+        // Verify worst-case strings fit inside their containers with horizontal padding
+        val cardInnerW = TacticalUiTokens.CARD_MAX_W - 32f
+        val upgradeInnerW = hud.upgradeCard0.w - 38f
+        val settingsToggleLeftX = 418f - 24f // toggle centerX - half width
+        val settingsRowMaxLabelW = settingsToggleLeftX - 98f - 12f
+        val cases = listOf(
+            Triple("Ready title", "PARATROOPER" to TacticalUiTokens.MENU_TITLE_HERO, cardInnerW),
+            Triple("Ready instruction 3", "Defend Bunker HP & stop 4-trooper breach" to TacticalUiTokens.MENU_BODY_COMPACT, cardInnerW),
+            Triple("Ready best pill", "BEST SCORE  99999" to TacticalUiTokens.MENU_PILL, hud.readyBestPill.w - 16f),
+            Triple("Paused stats", "WAVE 99  |  SCORE 99999  |  BEST 99999" to TacticalUiTokens.MENU_STAT_COMPACT, cardInnerW),
+            Triple("Confirm title", "ABANDON CURRENT RUN?" to TacticalUiTokens.MENU_TITLE_CONFIRM, cardInnerW),
+            Triple("Confirm warning", "Saved best score will be cleared to 0." to TacticalUiTokens.MENU_BODY_CONFIRM, cardInnerW),
+            Triple("Upgrade Flak desc", "+25% Flak Radius & -1.0s CD (Min 3.0s)" to TacticalUiTokens.MENU_UPGRADE_DESC_LONG, upgradeInnerW),
+            Triple("Upgrade Repair desc", "+1 Bunker HP (Max 3) & -1 Landed / Side" to TacticalUiTokens.MENU_UPGRADE_DESC_LONG, upgradeInnerW),
+            Triple("Upgrade Repair stats", "HP 3/3 -> 3/3  |  Breach L:3 R:3" to TacticalUiTokens.MENU_UPGRADE_STAT_LONG, upgradeInnerW),
+            Triple("Level complete hint", "Wave 04 incoming: Watch for Sapper rushers!" to TacticalUiTokens.MENU_HINT, cardInnerW),
+            Triple("Game over new best", "NEW BEST!" to TacticalUiTokens.MENU_PILL, hud.newBestPill.w - 16f),
+            Triple("Game over Main Menu btn", "MAIN MENU" to TacticalUiTokens.MENU_CTA_COMPACT, hud.gameOverMenuBtn.w - 16f),
+            Triple("Settings header", "SETTINGS" to TacticalUiTokens.SETTINGS_HEADER, hud.settingsCloseBtn.x - 84f - 12f),
+            Triple("Settings section", "ACCESSIBILITY & DISPLAY" to TacticalUiTokens.SETTINGS_SECTION_HEADER, hud.settingsDisplayCard.w - 16f),
+            Triple("Settings motion row", "Reduced Motion (OS)" to TacticalUiTokens.SETTINGS_ROW_LABEL, settingsRowMaxLabelW),
+            Triple("Settings version pill", "Version 10.20.30 (999)" to TacticalUiTokens.SETTINGS_VERSION_PILL, hud.versionPillRect.w - 16f),
+            Triple("Settings trust pill", "Offline - Ad-free - No data collected" to TacticalUiTokens.SETTINGS_TRUST_PILL, hud.trustPillRect.w - 16f),
+            Triple("Settings colophon", "Happy Puppy Apps" to TacticalUiTokens.SETTINGS_COLOPHON, 384f - 98f - 12f),
+            Triple("Settings Done CTA", "DONE" to TacticalUiTokens.SETTINGS_DONE_CTA, hud.settingsDoneBtn.w - 24f),
+        )
+        for ((label, textAndScale, maxW) in cases) {
+            val (text, scale) = textAndScale
+            val width = measureWidth(text, scale)
+            assertTrue(
+                "$label ('$text' at $scale) width ${"%.1f".format(width)} exceeds max ${"%.1f".format(maxW)}",
+                width <= maxW,
+            )
+        }
+
+        // Settings Rate Us label + store badge must not collide horizontally
+        val rateUsEndX = 98f + measureWidth("Rate Us", TacticalUiTokens.SETTINGS_ROW_LABEL)
+        val storeStartX = 394f - measureWidth("Play Store", TacticalUiTokens.SETTINGS_STORE_LABEL)
+        assertTrue(
+            "Rate Us label (ends %.1f) overlaps store label (starts %.1f)".format(rateUsEndX, storeStartX),
+            storeStartX - rateUsEndX >= 24f,
+        )
+
+        // Settings version & trust pills stay inside settingsAboutCard without overlapping
+        assertTrue(
+            "versionPillRect must sit inside settingsAboutCard and clear of studio logo",
+            hud.versionPillRect.x >= hud.settingsAboutCard.x &&
+                hud.versionPillRect.x + hud.versionPillRect.w <= 384f - 8f &&
+                hud.versionPillRect.y + hud.versionPillRect.h <= hud.settingsAboutCard.y + hud.settingsAboutCard.h,
+        )
+        assertTrue(
+            "trustPillRect must sit inside settingsAboutCard below versionPillRect",
+            hud.trustPillRect.x >= hud.settingsAboutCard.x &&
+                hud.trustPillRect.x + hud.trustPillRect.w <= hud.settingsAboutCard.x + hud.settingsAboutCard.w &&
+                hud.trustPillRect.y + hud.trustPillRect.h + 4f <= hud.versionPillRect.y,
+        )
+    }
+
+    @Test
     fun `playStoreLinksUseExpectedPackageFormat`() {
         assertEquals(
             "market://details?id=com.happypuppy.paratrooper",
