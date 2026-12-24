@@ -107,7 +107,7 @@ class TacticalHudAndModals(
 
     private val versionPillText = "Version ${buildInfo.versionName} (${buildInfo.versionCode})"
     private val versionPillRect = HitRect(98f, 378f, 174f, 26f)
-    private val trustPillRect = HitRect(98f, 342f, 272f, 26f)
+    private val trustPillRect = HitRect(98f, 342f, 344f, 26f)
     private val wavePillRect = HitRect(204f, 0f, 112f, 32f)
     private val upgradePillRect = HitRect(204f, 0f, 112f, 24f)
 
@@ -713,8 +713,13 @@ class TacticalHudAndModals(
         }
         GameUiPrimitives.drawLeftText(batch, font, "Paratrooper", 98f, 436f, 1.08f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, versionPillText, versionPillRect.centerX, versionPillRect.centerY, 0.82f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", trustPillRect.centerX, trustPillRect.centerY, 0.82f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawLeftText(batch, font, "HappyPuppyApps", 98f, 328f, 0.88f, GameUiPalette.TEXT_SECONDARY)
+        val trustText = "Offline - Ad-free - No data collected"
+        val trustMaxW = trustPillRect.w - 16f
+        font.data.setScale(0.78f * GameUiPrimitives.fontUnitScale)
+        layout.setText(font, trustText)
+        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.78f * (trustMaxW / layout.width) else 0.78f
+        GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, trustPillRect.centerX, trustPillRect.centerY, trustScale, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawLeftText(batch, font, "Happy Puppy Apps", 98f, 328f, 0.88f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawLeftText(batch, font, "Rate Us", 98f, settingsRateRow.centerY + 11f, 1.02f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawRightText(batch, font, layout, buildInfo.storeLabel, 394f, settingsRateRow.centerY + 10f, 0.86f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawLeftText(batch, font, "Reset High Score", 98f, settingsResetBestRow.centerY + 11f, 1.02f, GameUiPalette.ACCENT_DANGER)
