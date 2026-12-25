@@ -394,6 +394,11 @@ class TacticalHudAndModals(
         layout: GlyphLayout,
         engine: TacticalEngine,
     ) {
+        val readySettingsTextW = measureTextWidth(font, layout, "SETTINGS", TacticalUiTokens.MENU_CTA_SECONDARY)
+        val readySettingsIconD = 18f
+        val readySettingsTotalW = readySettingsIconD + ParatrooperUiControls.ICON_GAP_STANDARD + readySettingsTextW
+        val readySettingsStartX = readySettingsBtn.centerX - readySettingsTotalW * 0.5f
+
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes,
             TacticalEngine.WORLD_W,
@@ -427,6 +432,14 @@ class TacticalHudAndModals(
             GameUiPalette.BORDER_SUBTLE,
             GameUiPalette.SURFACE_ELEVATED,
         )
+        GameUiPrimitives.drawSettingsGearIcon(
+            shapes = shapes,
+            cx = readySettingsStartX + readySettingsIconD * 0.5f,
+            cy = readySettingsBtn.centerY,
+            color = GameUiPalette.TEXT_PRIMARY,
+            bgCutout = GameUiPalette.SURFACE_ELEVATED,
+            scale = 0.76f,
+        )
         shapes.end()
 
         batch.begin()
@@ -437,7 +450,16 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Defend Bunker HP & stop 4-trooper breach", 270f, 490f, TacticalUiTokens.MENU_BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST SCORE  ${pad5(engine.highScore)}", readyBestPill.centerX, readyBestPill.centerY, TacticalUiTokens.MENU_PILL, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "DEPLOY", readyPlayBtn.centerX, readyPlayBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY, GameUiPalette.DARK_INK)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", readySettingsBtn.centerX, readySettingsBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(
+            batch = batch,
+            font = font,
+            layout = layout,
+            text = "SETTINGS",
+            x = readySettingsStartX + readySettingsIconD + ParatrooperUiControls.ICON_GAP_STANDARD,
+            centerY = readySettingsBtn.centerY,
+            scale = TacticalUiTokens.MENU_CTA_SECONDARY,
+            color = GameUiPalette.TEXT_PRIMARY,
+        )
         batch.end()
     }
 
@@ -448,6 +470,12 @@ class TacticalHudAndModals(
         layout: GlyphLayout,
         engine: TacticalEngine,
     ) {
+        val iconD = 18f
+        val iconGap = ParatrooperUiControls.ICON_GAP_STANDARD
+        val setStartX = pauseSettingsBtn.centerX - (iconD + iconGap + measureTextWidth(font, layout, "SETTINGS", TacticalUiTokens.MENU_CTA_SECONDARY)) * 0.5f
+        val resStartX = pauseRestartBtn.centerX - (iconD + iconGap + measureTextWidth(font, layout, "RESTART", TacticalUiTokens.MENU_CTA_SECONDARY)) * 0.5f
+        val menuStartX = pauseMenuBtn.centerX - (iconD + iconGap + measureTextWidth(font, layout, "MAIN MENU", TacticalUiTokens.MENU_CTA_SECONDARY_MUTED)) * 0.5f
+
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes,
             TacticalEngine.WORLD_W,
@@ -462,6 +490,29 @@ class TacticalHudAndModals(
         drawSecondaryButton(shapes, pauseSettingsBtn)
         drawSecondaryButton(shapes, pauseRestartBtn)
         drawSecondaryButton(shapes, pauseMenuBtn)
+        GameUiPrimitives.drawSettingsGearIcon(
+            shapes = shapes,
+            cx = setStartX + iconD * 0.5f,
+            cy = pauseSettingsBtn.centerY,
+            color = GameUiPalette.TEXT_PRIMARY,
+            bgCutout = GameUiPalette.SURFACE_ELEVATED,
+            scale = 0.76f,
+        )
+        GameUiPrimitives.drawRestartIcon(
+            shapes = shapes,
+            cx = resStartX + iconD * 0.5f,
+            cy = pauseRestartBtn.centerY,
+            color = GameUiPalette.TEXT_PRIMARY,
+            scale = 0.78f,
+        )
+        GameUiPrimitives.drawHomeIcon(
+            shapes = shapes,
+            cx = menuStartX + iconD * 0.5f,
+            cy = pauseMenuBtn.centerY,
+            color = GameUiPalette.TEXT_SECONDARY,
+            bgCutout = GameUiPalette.SURFACE_ELEVATED,
+            scale = 0.76f,
+        )
         shapes.end()
 
         batch.begin()
@@ -477,9 +528,9 @@ class TacticalHudAndModals(
             GameUiPalette.TEXT_SECONDARY,
         )
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", pauseResumeBtn.centerX, pauseResumeBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY_COMPACT, GameUiPalette.DARK_INK)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", pauseSettingsBtn.centerX, pauseSettingsBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESTART", pauseRestartBtn.centerX, pauseRestartBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", pauseMenuBtn.centerX, pauseMenuBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY_MUTED, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "SETTINGS", setStartX + iconD + iconGap, pauseSettingsBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "RESTART", resStartX + iconD + iconGap, pauseRestartBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "MAIN MENU", menuStartX + iconD + iconGap, pauseMenuBtn.centerY, TacticalUiTokens.MENU_CTA_SECONDARY_MUTED, GameUiPalette.TEXT_SECONDARY)
         batch.end()
     }
 
@@ -607,6 +658,11 @@ class TacticalHudAndModals(
         layout: GlyphLayout,
         engine: TacticalEngine,
     ) {
+        val iconD = 16f
+        val iconGap = ParatrooperUiControls.ICON_GAP_COMPACT
+        val setStartX = gameOverSettingsBtn.centerX - (iconD + iconGap + measureTextWidth(font, layout, "SETTINGS", TacticalUiTokens.MENU_CTA_COMPACT)) * 0.5f
+        val menuStartX = gameOverMenuBtn.centerX - (iconD + iconGap + measureTextWidth(font, layout, "MAIN MENU", TacticalUiTokens.MENU_CTA_COMPACT)) * 0.5f
+
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes,
             TacticalEngine.WORLD_W,
@@ -623,6 +679,22 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawButtonFilled(shapes, gameOverPlayAgainBtn, GameUiPalette.ACCENT_PRIMARY, TacticalUiTokens.RADIUS_MD)
         drawSecondaryButton(shapes, gameOverSettingsBtn)
         drawSecondaryButton(shapes, gameOverMenuBtn)
+        GameUiPrimitives.drawSettingsGearIcon(
+            shapes = shapes,
+            cx = setStartX + iconD * 0.5f,
+            cy = gameOverSettingsBtn.centerY,
+            color = GameUiPalette.TEXT_PRIMARY,
+            bgCutout = GameUiPalette.SURFACE_ELEVATED,
+            scale = 0.68f,
+        )
+        GameUiPrimitives.drawHomeIcon(
+            shapes = shapes,
+            cx = menuStartX + iconD * 0.5f,
+            cy = gameOverMenuBtn.centerY,
+            color = GameUiPalette.TEXT_PRIMARY,
+            bgCutout = GameUiPalette.SURFACE_ELEVATED,
+            scale = 0.68f,
+        )
         shapes.end()
 
         batch.begin()
@@ -634,8 +706,8 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "WAVES CLEARED: ${pad2(engine.wavesCleared)}", 270f, 520f, TacticalUiTokens.MENU_STAT_SECONDARY, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, engine.endReason.ifEmpty { "SECTOR OVERRUN" }, 270f, 482f, TacticalUiTokens.MENU_STAT_REASON, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "PLAY AGAIN", gameOverPlayAgainBtn.centerX, gameOverPlayAgainBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY_COMPACT, GameUiPalette.DARK_INK)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", gameOverSettingsBtn.centerX, gameOverSettingsBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", gameOverMenuBtn.centerX, gameOverMenuBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "SETTINGS", setStartX + iconD + iconGap, gameOverSettingsBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "MAIN MENU", menuStartX + iconD + iconGap, gameOverMenuBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -661,14 +733,54 @@ class TacticalHudAndModals(
         )
         val effectiveReduced = reducedMotionSetting || systemReducedMotion
 
+        val iconCx = ParatrooperUiControls.SETTINGS_ICON_CENTER_X
+        val labelX = ParatrooperUiControls.SETTINGS_ROW_LABEL_X
+        val toggleCx = ParatrooperUiControls.SETTINGS_TOGGLE_CENTER_X
+
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        // Top-right Close (X) icon button
+        // Top-right Close (X) vector icon button
         drawSecondaryButton(shapes, settingsCloseBtn, radius = 12f)
+        GameUiPrimitives.drawCloseIcon(shapes, settingsCloseBtn.centerX, settingsCloseBtn.centerY, GameUiPalette.TEXT_PRIMARY, scale = 1.0f)
 
         // Option A grouped tonal cards (surfaceContainerLow + 1.2u border)
         drawGroupedCard(shapes, settingsAudioCard)
         drawGroupedCard(shapes, settingsDisplayCard)
         drawGroupedCard(shapes, settingsAboutCard)
+
+        // Leading category icons with crisp muted/off states inside grouped rows
+        GameUiPrimitives.drawSpeakerIcon(
+            shapes = shapes,
+            cx = iconCx,
+            cy = settingsSoundRow.centerY,
+            soundEnabled = soundEnabled,
+            scale = 0.86f,
+            mutedSlashFull = true,
+        )
+        GameUiPrimitives.drawHapticsIcon(
+            shapes = shapes,
+            cx = iconCx,
+            cy = settingsHapticsRow.centerY,
+            color = if (hapticsEnabled) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER,
+            bgCutout = GameUiPalette.SURFACE_CONTAINER_LOW,
+            muted = !hapticsEnabled,
+            scale = 0.90f,
+        )
+        GameUiPrimitives.drawMotionIcon(
+            shapes = shapes,
+            cx = iconCx,
+            cy = settingsMotionRow.centerY,
+            color = if (effectiveReduced) GameUiPalette.TEXT_SECONDARY else GameUiPalette.ACCENT_PRIMARY,
+            reduced = effectiveReduced,
+            scale = 0.90f,
+        )
+        GameUiPrimitives.drawFpsGaugeIcon(
+            shapes = shapes,
+            cx = iconCx,
+            cy = settingsFpsRow.centerY,
+            color = if (showFps) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
+            active = showFps,
+            scale = 0.86f,
+        )
 
         // Version & Offline-first trust pills inside About card
         GameUiPrimitives.drawRoundedRectFilled(shapes, versionPillRect.x, versionPillRect.y, versionPillRect.w, versionPillRect.h, versionPillRect.h * 0.5f, GameUiPalette.SURFACE_ELEVATED)
@@ -682,10 +794,10 @@ class TacticalHudAndModals(
         shapes.rect(96f, 242f, 348f, 1.2f)
 
         // Real tactile pill toggle switches (non-color-only state cues)
-        GameUiPrimitives.drawToggleSwitch(shapes, 418f, settingsSoundRow.centerY, soundEnabled, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawToggleSwitch(shapes, 418f, settingsHapticsRow.centerY, hapticsEnabled, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawToggleSwitch(shapes, 418f, settingsMotionRow.centerY, effectiveReduced, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawToggleSwitch(shapes, 418f, settingsFpsRow.centerY, showFps, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawToggleSwitch(shapes, toggleCx, settingsSoundRow.centerY, soundEnabled, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawToggleSwitch(shapes, toggleCx, settingsHapticsRow.centerY, hapticsEnabled, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawToggleSwitch(shapes, toggleCx, settingsMotionRow.centerY, effectiveReduced, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawToggleSwitch(shapes, toggleCx, settingsFpsRow.centerY, showFps, GameUiPalette.ACCENT_PRIMARY)
 
         // Rate Us star + chevron icons
         GameUiPrimitives.drawStarIcon(shapes, 412f, settingsRateRow.centerY, 8.5f, GameUiPalette.ACCENT_WARN)
@@ -697,18 +809,17 @@ class TacticalHudAndModals(
 
         batch.begin()
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "SETTINGS", 84f, settingsCloseBtn.centerY, TacticalUiTokens.SETTINGS_HEADER, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "X", settingsCloseBtn.centerX, settingsCloseBtn.centerY, TacticalUiTokens.SETTINGS_CLOSE_ICON, GameUiPalette.TEXT_PRIMARY)
 
         // Section 1: AUDIO & FEEDBACK
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "AUDIO & FEEDBACK", 84f, 771f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Sound Effects", 98f, settingsSoundRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Haptics", 98f, settingsHapticsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Sound Effects", labelX, settingsSoundRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Haptics", labelX, settingsHapticsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
 
         // Section 2: ACCESSIBILITY & DISPLAY
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ACCESSIBILITY & DISPLAY", 84f, 619f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
         val motionLabel = if (systemReducedMotion) "Reduced Motion (OS)" else "Reduced Motion"
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, motionLabel, 98f, settingsMotionRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Show FPS Counter", 98f, settingsFpsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, motionLabel, labelX, settingsMotionRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Show FPS Counter", labelX, settingsFpsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
 
         // Section 3: ABOUT & DATA
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ABOUT & DATA", 84f, 467f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
@@ -995,6 +1106,12 @@ class TacticalHudAndModals(
         happyPuppyLogo?.dispose()
         happyPuppyLogo = null
         happyPuppyLogoChecked = false
+    }
+
+    private fun measureTextWidth(font: BitmapFont, layout: GlyphLayout, text: String, scale: Float): Float {
+        font.data.setScale(scale * GameUiPrimitives.fontUnitScale)
+        layout.setText(font, text)
+        return layout.width
     }
 
     private fun pad5(value: Int): String = value.coerceIn(0, 99999).toString().padStart(5, '0')

@@ -180,8 +180,8 @@ class TacticalUxGuardTest {
         // Verify worst-case strings fit inside their containers with horizontal padding
         val cardInnerW = TacticalUiTokens.CARD_MAX_W - 32f
         val upgradeInnerW = hud.upgradeCard0.w - 38f
-        val settingsToggleLeftX = 418f - 24f // toggle centerX - half width
-        val settingsRowMaxLabelW = settingsToggleLeftX - 98f - 12f
+        val settingsToggleLeftX = ParatrooperUiControls.SETTINGS_TOGGLE_CENTER_X - ParatrooperUiControls.SETTINGS_TOGGLE_HALF_W
+        val settingsRowMaxLabelW = settingsToggleLeftX - ParatrooperUiControls.SETTINGS_ROW_LABEL_X - 12f
         val cases = listOf(
             Triple("Ready title", "PARATROOPER" to TacticalUiTokens.MENU_TITLE_HERO, cardInnerW),
             Triple("Ready instruction 3", "Defend Bunker HP & stop 4-trooper breach" to TacticalUiTokens.MENU_BODY_COMPACT, cardInnerW),
