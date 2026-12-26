@@ -41,7 +41,7 @@ class UiIconControlsTest {
 
     @Test
     fun adjacentDistinctControlsDoNotOverlapAndRespectGapFloor() {
-        val buttonGroups = listOf("hud", "ready", "paused", "game_over")
+        val buttonGroups = listOf("hud", "ready", "paused", "level_complete", "game_over")
         for (group in buttonGroups) {
             val controls = ParatrooperUiControls.controlsInGroup(group)
             for (i in controls.indices) {
@@ -88,6 +88,24 @@ class UiIconControlsTest {
         assertTrue("Buttons must draw gear icon", hudSource.contains("drawSettingsGearIcon("))
         assertTrue("Buttons must draw restart icon", hudSource.contains("drawRestartIcon("))
         assertTrue("Buttons must draw home icon", hudSource.contains("drawHomeIcon("))
+        assertTrue("FLAK button must draw vector flak burst icon", hudSource.contains("drawFlakBurstIcon("))
+        assertFalse("FLAK button must not render raw \"FLAK\" word", hudSource.contains("\"FLAK\","))
+        assertFalse("FLAK button must not render raw \"RDY\" word", hudSource.contains("\"RDY\""))
+        assertTrue("Upgrade cards must draw rapid fire icon", hudSource.contains("drawRapidFireIcon("))
+        assertTrue("Upgrade cards must draw bunker shield icon", hudSource.contains("drawBunkerShieldIcon("))
+
+        val flakControl = ParatrooperUiControls.controlsInGroup("hud").firstOrNull { it.id == "gameplay_flak" }
+        assertTrue("gameplay_flak must be registered in hud group", flakControl != null)
+        assertEquals("gameplay_flak must be ICON_ONLY tier", ControlTier.ICON_ONLY, flakControl!!.tier)
+        assertEquals("gameplay_flak must use FLAK_BURST glyph", IconGlyph.FLAK_BURST, flakControl.glyph)
+
+        val primitivesSource = File(coreUiDir, "GameUiPrimitives.kt").readText()
+        val flakHelperStart = primitivesSource.indexOf("fun drawFlakBurstIcon(")
+        assertTrue("GameUiPrimitives.kt must define drawFlakBurstIcon", flakHelperStart >= 0)
+        val flakHelperEnd = primitivesSource.indexOf("fun drawRapidFireIcon(", flakHelperStart)
+        val flakHelperBody = primitivesSource.substring(flakHelperStart, flakHelperEnd)
+        assertFalse("drawFlakBurstIcon must not call cos() per frame", flakHelperBody.contains("cos("))
+        assertFalse("drawFlakBurstIcon must not call sin() per frame", flakHelperBody.contains("sin("))
     }
 
     private fun findCoreUiDir(): File {

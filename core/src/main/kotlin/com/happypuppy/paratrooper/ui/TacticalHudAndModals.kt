@@ -84,12 +84,12 @@ class TacticalHudAndModals(
         private set
 
     // Bottom-right FLAK thumb button (diameter 70u visual / 84u hit target, lifts clear of bottom/right safe insets)
-    var flakBtnCenterX: Float = 474f
+    var flakBtnCenterX: Float = ParatrooperUiControls.DEFAULT_FLAK_CENTER_X
         private set
-    var flakBtnCenterY: Float = 128f
+    var flakBtnCenterY: Float = ParatrooperUiControls.DEFAULT_FLAK_CENTER_Y
         private set
     val flakVisualRadius = 35f
-    val flakHitRadius = 42f
+    val flakHitRadius = ParatrooperUiControls.FLAK_HIT_RADIUS
 
     // Modal cards (width 420 <= TacticalUiTokens.CARD_MAX_W; all interactive targets >= 64u with >= 12u gaps)
     val readyCard = HitRect(60f, 208f, 420f, 480f)
@@ -147,7 +147,7 @@ class TacticalHudAndModals(
 
     private var cachedScoreText = "SCORE 00000"
     private var cachedWaveText = "WAVE 01"
-    private var cachedFlakSubText = "RDY"
+    private var cachedFlakSubText = "0%"
     private var cachedUpgradeText = ""
     private var cachedFpsText = "60 FPS"
     private var fpsAccum = 0f
@@ -185,6 +185,12 @@ class TacticalHudAndModals(
     private val scratchSplashSuccess = Color()
     private val scratchSplashTextPrimary = Color()
     private val scratchSplashTextSecondary = Color()
+    private val scratchFlakDim = Color(
+        GameUiPalette.TEXT_SECONDARY.r,
+        GameUiPalette.TEXT_SECONDARY.g,
+        GameUiPalette.TEXT_SECONDARY.b,
+        0.62f,
+    )
     private var happyPuppyLogo: Texture? = null
     private var happyPuppyLogoChecked = false
 
@@ -227,8 +233,14 @@ class TacticalHudAndModals(
         soundBtnRect = HitRect(soundX, btnY, btnW, btnH)
         pauseBtnRect = HitRect(pauseX, btnY, btnW, btnH)
 
-        flakBtnCenterX = minOf(474f, visibleRightX - this.safeRightWorld - flakHitRadius - 8f)
-        flakBtnCenterY = maxOf(128f, visibleBottomY + this.safeBottomWorld + flakHitRadius + 12f)
+        flakBtnCenterX = minOf(
+            ParatrooperUiControls.DEFAULT_FLAK_CENTER_X,
+            visibleRightX - this.safeRightWorld - flakHitRadius - 8f,
+        )
+        flakBtnCenterY = maxOf(
+            ParatrooperUiControls.DEFAULT_FLAK_CENTER_Y,
+            visibleBottomY + this.safeBottomWorld + flakHitRadius + 12f,
+        )
 
         val safeFloorY = visibleBottomY + this.safeBottomWorld
         splashSkipHintY = maxOf(visibleBottomY + 62f, safeFloorY + 34f)
@@ -383,6 +395,29 @@ class TacticalHudAndModals(
             fraction = engine.flakCharge,
             color = if (engine.isFlakReady) GameUiPalette.ACCENT_WARN else GameUiPalette.ACCENT_PRIMARY,
         )
+
+        // FLAK airburst vector icon (centered when ready; shifted up and dimmed while charging)
+        if (engine.isFlakReady) {
+            GameUiPrimitives.drawFlakBurstIcon(
+                shapes = shapes,
+                cx = flakBtnCenterX,
+                cy = flakBtnCenterY,
+                color = GameUiPalette.ACCENT_WARN,
+                coreColor = GameUiPalette.TEXT_PRIMARY,
+                scale = 1.12f,
+                showReticle = true,
+            )
+        } else {
+            GameUiPrimitives.drawFlakBurstIcon(
+                shapes = shapes,
+                cx = flakBtnCenterX,
+                cy = flakBtnCenterY + 8f,
+                color = scratchFlakDim,
+                coreColor = GameUiPalette.BG_CANVAS,
+                scale = 0.78f,
+                showReticle = false,
+            )
+        }
         shapes.end()
 
         // Crisp subtle outer ring for FLAK button
@@ -414,27 +449,19 @@ class TacticalHudAndModals(
             GameUiPrimitives.drawRightText(batch, font, layout, cachedFpsText, hudRightX, hudBottomY + 29f, 0.85f, GameUiPalette.TEXT_SECONDARY)
         }
 
-        // FLAK button text
-        GameUiPrimitives.drawCenteredText(
-            batch,
-            font,
-            layout,
-            "FLAK",
-            flakBtnCenterX,
-            flakBtnCenterY + 8f,
-            1.02f,
-            if (engine.isFlakReady) GameUiPalette.ACCENT_WARN else GameUiPalette.TEXT_PRIMARY,
-        )
-        GameUiPrimitives.drawCenteredText(
-            batch,
-            font,
-            layout,
-            cachedFlakSubText,
-            flakBtnCenterX,
-            flakBtnCenterY - 11f,
-            0.78f,
-            if (engine.isFlakReady) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.TEXT_SECONDARY,
-        )
+        // Compact numeric charge readout shown only while charging
+        if (!engine.isFlakReady) {
+            GameUiPrimitives.drawCenteredText(
+                batch,
+                font,
+                layout,
+                cachedFlakSubText,
+                flakBtnCenterX,
+                flakBtnCenterY - 14f,
+                0.78f,
+                GameUiPalette.TEXT_SECONDARY,
+            )
+        }
         batch.end()
     }
 
@@ -700,6 +727,30 @@ class TacticalHudAndModals(
         drawUpgradeTile(shapes, upgradeCard0, GameUiPalette.ACCENT_PRIMARY)
         drawUpgradeTile(shapes, upgradeCard1, GameUiPalette.ACCENT_WARN)
         drawUpgradeTile(shapes, upgradeCard2, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawRapidFireIcon(
+            shapes = shapes,
+            cx = upgradeCard0.x + 36f,
+            cy = upgradeCard0.y + 86f,
+            color = GameUiPalette.ACCENT_PRIMARY,
+            scale = 0.85f,
+        )
+        GameUiPrimitives.drawFlakBurstIcon(
+            shapes = shapes,
+            cx = upgradeCard1.x + 36f,
+            cy = upgradeCard1.y + 86f,
+            color = GameUiPalette.ACCENT_WARN,
+            coreColor = GameUiPalette.SURFACE_ELEVATED,
+            scale = 0.56f,
+            showReticle = false,
+        )
+        GameUiPrimitives.drawBunkerShieldIcon(
+            shapes = shapes,
+            cx = upgradeCard2.x + 36f,
+            cy = upgradeCard2.y + 86f,
+            color = GameUiPalette.ACCENT_SUCCESS,
+            cutoutColor = GameUiPalette.SURFACE_ELEVATED,
+            scale = 0.85f,
+        )
         shapes.end()
 
         refreshCachedLevelCompleteStrings(engine)
@@ -709,17 +760,17 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CHOOSE ONE TACTICAL UPGRADE", 270f, 686f, TacticalUiTokens.MENU_SUBTITLE_COMPACT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 0: RAPID_LOADER
-        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.RAPID_LOADER.title, upgradeCard0.x + 26f, upgradeCard0.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, TacticalUpgrade.RAPID_LOADER.title, upgradeCard0.x + 54f, upgradeCard0.y + 86f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, "+20% Autocannon Fire Rate", upgradeCard0.x + 26f, upgradeCard0.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, cachedLcRapidStat, upgradeCard0.x + 26f, upgradeCard0.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 1: WIDE_FLAK
-        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.WIDE_FLAK.title, upgradeCard1.x + 26f, upgradeCard1.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, TacticalUpgrade.WIDE_FLAK.title, upgradeCard1.x + 54f, upgradeCard1.y + 86f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawLeftText(batch, font, "+25% Flak Radius & -1.0s CD (Min 3.0s)", upgradeCard1.x + 26f, upgradeCard1.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC_LONG, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, cachedLcFlakStat, upgradeCard1.x + 26f, upgradeCard1.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 2: BUNKER_REPAIR
-        GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.BUNKER_REPAIR.title, upgradeCard2.x + 26f, upgradeCard2.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, TacticalUpgrade.BUNKER_REPAIR.title, upgradeCard2.x + 54f, upgradeCard2.y + 86f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawLeftText(batch, font, "+1 Bunker HP (Max 3) & -1 Landed / Side", upgradeCard2.x + 26f, upgradeCard2.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC_LONG, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, cachedLcRepairStat, upgradeCard2.x + 26f, upgradeCard2.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT_LONG, GameUiPalette.TEXT_SECONDARY)
 
@@ -1031,7 +1082,7 @@ class TacticalHudAndModals(
         val pct = (engine.flakCharge * 100f).roundToInt().coerceIn(0, 100)
         if (pct != lastFlakPct) {
             lastFlakPct = pct
-            cachedFlakSubText = if (engine.isFlakReady) "RDY" else "$pct%"
+            cachedFlakSubText = "$pct%"
         }
         if (engine.rapidLoaderStacks != lastRapid || engine.wideFlakStacks != lastWide) {
             lastRapid = engine.rapidLoaderStacks

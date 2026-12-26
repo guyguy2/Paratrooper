@@ -22,6 +22,9 @@ enum class IconGlyph {
     HAPTICS,
     MOTION,
     FPS_GAUGE,
+    FLAK_BURST,
+    RAPID_FIRE,
+    BUNKER_SHIELD,
 }
 
 data class UiIconControlSpec(
@@ -66,6 +69,11 @@ object ParatrooperUiControls {
     // HUD top-right utility controls (positioned relative to hudBottomY = 820f default)
     const val DEFAULT_HUD_BOTTOM_Y: Float = 820f
 
+    // Bottom-right circular FLAK thumb button default bounds (540x960 Y-up virtual world units)
+    const val DEFAULT_FLAK_CENTER_X: Float = 474f
+    const val DEFAULT_FLAK_CENTER_Y: Float = 128f
+    const val FLAK_HIT_RADIUS: Float = 42f
+
     val allControls: List<UiIconControlSpec> = listOf(
         // Top HUD (Tier 1 icon-only, 64x64u hit targets with 12u gap)
         UiIconControlSpec(
@@ -88,6 +96,18 @@ object ParatrooperUiControls {
             y = DEFAULT_HUD_BOTTOM_Y + 40f,
             w = 64f,
             h = 64f,
+            screenGroup = "hud",
+        ),
+        // Bottom-right circular FLAK airburst button (Tier 1 icon-only; numeric charge % only while charging)
+        UiIconControlSpec(
+            id = "gameplay_flak",
+            contentDescription = "Fire flak airburst",
+            tier = ControlTier.ICON_ONLY,
+            glyph = IconGlyph.FLAK_BURST,
+            x = DEFAULT_FLAK_CENTER_X - FLAK_HIT_RADIUS,
+            y = DEFAULT_FLAK_CENTER_Y - FLAK_HIT_RADIUS,
+            w = FLAK_HIT_RADIUS * 2f,
+            h = FLAK_HIT_RADIUS * 2f,
             screenGroup = "hud",
         ),
 
@@ -137,6 +157,41 @@ object ParatrooperUiControls {
             w = 324f,
             h = 64f,
             screenGroup = "paused",
+        ),
+
+        // Level Complete modal (Tier 2 icon + label upgrade cards)
+        UiIconControlSpec(
+            id = "upgrade_rapid_loader",
+            contentDescription = "Rapid Loader upgrade: faster autocannon fire rate",
+            tier = ControlTier.ICON_AND_LABEL,
+            glyph = IconGlyph.RAPID_FIRE,
+            x = 84f,
+            y = 530f,
+            w = 372f,
+            h = 114f,
+            screenGroup = "level_complete",
+        ),
+        UiIconControlSpec(
+            id = "upgrade_wide_flak",
+            contentDescription = "Wide Flak upgrade: larger burst radius and shorter cooldown",
+            tier = ControlTier.ICON_AND_LABEL,
+            glyph = IconGlyph.FLAK_BURST,
+            x = 84f,
+            y = 400f,
+            w = 372f,
+            h = 114f,
+            screenGroup = "level_complete",
+        ),
+        UiIconControlSpec(
+            id = "upgrade_bunker_repair",
+            contentDescription = "Bunker Repair upgrade: restore bunker HP and clear landed troopers",
+            tier = ControlTier.ICON_AND_LABEL,
+            glyph = IconGlyph.BUNKER_SHIELD,
+            x = 84f,
+            y = 270f,
+            w = 372f,
+            h = 114f,
+            screenGroup = "level_complete",
         ),
 
         // Game Over modal (Tier 2 icon + label)

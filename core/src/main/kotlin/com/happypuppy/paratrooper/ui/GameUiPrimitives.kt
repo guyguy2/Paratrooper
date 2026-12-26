@@ -204,9 +204,25 @@ object GameUiPrimitives {
 
     private const val DEG_TO_RAD = (PI / 180.0).toFloat()
 
-    // Precomputed 8-tooth gear unit vectors (zero per-frame trig)
+    // Precomputed 8-tooth gear / flak-ray unit vectors (zero per-frame trig)
     private val GEAR_COS = FloatArray(8) { i -> cos(i * 45.0 * PI / 180.0).toFloat() }
     private val GEAR_SIN = FloatArray(8) { i -> sin(i * 45.0 * PI / 180.0).toFloat() }
+
+    // Precomputed 4-quadrant broken reticle arc vectors (4 arcs x 5 vertices, zero per-frame trig)
+    private const val FLAK_ARC_STEPS = 4
+    private const val FLAK_ARC_VERTS = FLAK_ARC_STEPS + 1
+    private val FLAK_ARC_COS = FloatArray(4 * FLAK_ARC_VERTS) { idx ->
+        val quad = idx / FLAK_ARC_VERTS
+        val step = idx % FLAK_ARC_VERTS
+        val deg = quad * 90.0 + 18.0 + step * (54.0 / FLAK_ARC_STEPS)
+        cos(deg * PI / 180.0).toFloat()
+    }
+    private val FLAK_ARC_SIN = FloatArray(4 * FLAK_ARC_VERTS) { idx ->
+        val quad = idx / FLAK_ARC_VERTS
+        val step = idx % FLAK_ARC_VERTS
+        val deg = quad * 90.0 + 18.0 + step * (54.0 / FLAK_ARC_STEPS)
+        sin(deg * PI / 180.0).toFloat()
+    }
 
     /**
      * Clean vector speaker icon for HUD and Settings Audio rows (ShapeType.Filled).
@@ -563,6 +579,115 @@ object GameUiPrimitives {
             shapes.triangle(cx, cy, lx, ly, ox, oy)
             shapes.triangle(cx, cy, ox, oy, rx, ry)
         }
+    }
+
+    /**
+     * Zero-allocation flak airburst / starburst-reticle vector icon (ShapeType.Filled).
+     * Uses precomputed trig tables only (zero per-frame cos/sin or heap allocations).
+     */
+    fun drawFlakBurstIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        color: Color,
+        coreColor: Color,
+        scale: Float = 1f,
+        showReticle: Boolean = true,
+    ) {
+        shapes.color = color
+        val innerR = 3.8f * scale
+        for (i in 0 until 8) {
+            val ux = GEAR_COS[i]
+            val uy = GEAR_SIN[i]
+            val isCardinal = (i and 1) == 0
+            val outerR = (if (isCardinal) 16.0f else 12.2f) * scale
+            val halfW = (if (isCardinal) 2.9f else 2.3f) * scale
+            val bx = cx + ux * innerR
+            val by = cy + uy * innerR
+            val px = -uy * halfW
+            val py = ux * halfW
+            shapes.triangle(
+                bx - px, by - py,
+                bx + px, by + py,
+                cx + ux * outerR, cy + uy * outerR,
+            )
+        }
+
+        if (showReticle) {
+            val rIn = 18.2f * scale
+            val rOut = 20.2f * scale
+            for (quad in 0 until 4) {
+                val base = quad * FLAK_ARC_VERTS
+                for (step in 0 until FLAK_ARC_STEPS) {
+                    val i0 = base + step
+                    val i1 = i0 + 1
+                    drawQuad(
+                        shapes,
+                        cx + FLAK_ARC_COS[i0] * rIn, cy + FLAK_ARC_SIN[i0] * rIn,
+                        cx + FLAK_ARC_COS[i0] * rOut, cy + FLAK_ARC_SIN[i0] * rOut,
+                        cx + FLAK_ARC_COS[i1] * rOut, cy + FLAK_ARC_SIN[i1] * rOut,
+                        cx + FLAK_ARC_COS[i1] * rIn, cy + FLAK_ARC_SIN[i1] * rIn,
+                    )
+                }
+            }
+        }
+
+        shapes.circle(cx, cy, 6.0f * scale, 16)
+        shapes.color = coreColor
+        shapes.circle(cx, cy, 2.5f * scale, 12)
+    }
+
+    /**
+     * Zero-allocation double-chevron rapid-fire vector icon (ShapeType.Filled).
+     */
+    fun drawRapidFireIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        color: Color,
+        scale: Float = 1f,
+    ) {
+        shapes.color = color
+        val thick = 2.6f * scale
+        val halfH = 6.8f * scale
+        val tipDx = 5.4f * scale
+        // Left chevron
+        val lx = cx - 5.2f * scale
+        drawThickLine(shapes, lx - tipDx * 0.4f, cy + halfH, lx + tipDx * 0.6f, cy, thick)
+        drawThickLine(shapes, lx - tipDx * 0.4f, cy - halfH, lx + tipDx * 0.6f, cy, thick)
+        // Right chevron
+        val rx = cx + 2.8f * scale
+        drawThickLine(shapes, rx - tipDx * 0.4f, cy + halfH, rx + tipDx * 0.6f, cy, thick)
+        drawThickLine(shapes, rx - tipDx * 0.4f, cy - halfH, rx + tipDx * 0.6f, cy, thick)
+    }
+
+    /**
+     * Zero-allocation tactical bunker shield + repair cross icon (ShapeType.Filled).
+     */
+    fun drawBunkerShieldIcon(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        color: Color,
+        cutoutColor: Color,
+        scale: Float = 1f,
+    ) {
+        shapes.color = color
+        val halfW = 8.4f * scale
+        // Shield upper body + pointed base
+        drawRoundedRectFilled(shapes, cx - halfW, cy - 1.2f * scale, halfW * 2f, 10.6f * scale, 2.0f * scale, color)
+        shapes.triangle(
+            cx - halfW, cy - 0.6f * scale,
+            cx + halfW, cy - 0.6f * scale,
+            cx, cy - 10.2f * scale,
+        )
+        // Repair cross cutout
+        shapes.color = cutoutColor
+        val barT = 2.8f * scale
+        val barL = 9.0f * scale
+        val crossCy = cy + 0.8f * scale
+        shapes.rect(cx - barL * 0.5f, crossCy - barT * 0.5f, barL, barT)
+        shapes.rect(cx - barT * 0.5f, crossCy - barL * 0.5f, barT, barL)
     }
 
     fun drawCenteredText(
