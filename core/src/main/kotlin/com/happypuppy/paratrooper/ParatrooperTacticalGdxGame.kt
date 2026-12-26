@@ -24,6 +24,7 @@ import com.happypuppy.paratrooper.ui.AppBuildInfo
 import com.happypuppy.paratrooper.ui.ConfirmAction
 import com.happypuppy.paratrooper.ui.GameUiPrimitives
 import com.happypuppy.paratrooper.ui.ParatrooperSprites
+import com.happypuppy.paratrooper.ui.SafeInsetsPx
 import com.happypuppy.paratrooper.ui.StartupSplashController
 import com.happypuppy.paratrooper.ui.TacticalHudAndModals
 import com.happypuppy.paratrooper.ui.TacticalRenderer
@@ -32,7 +33,7 @@ class ParatrooperTacticalGdxGame(
     private val buildInfo: AppBuildInfo,
     private val onRateApp: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
-    private val safeInsetsPxProvider: () -> Pair<Float, Float> = { 0f to 0f },
+    private val safeInsetsPxProvider: () -> SafeInsetsPx = { SafeInsetsPx() },
     private val onHapticTap: ((Int) -> Unit)? = null,
 ) : ApplicationAdapter() {
 
@@ -58,6 +59,15 @@ class ParatrooperTacticalGdxGame(
     private var visibleBottomY = 0f
     private var visibleTopY = TacticalEngine.WORLD_H
     private var baseCameraY = TacticalEngine.WORLD_H * 0.5f
+    private var lastViewportWidth = 0
+    private var lastViewportHeight = 0
+    private var appliedSafeInsetsPx = SafeInsetsPx()
+
+    // Cached consumer avoids per-frame capturing lambda allocation in render().
+    private val simEventConsumer: (TacticalEvent) -> Unit = { event ->
+        handleSimEvent(event)
+        renderer.onSimEvent(event, audioJuice.reducedMotion)
+    }
 
     private var settingsOpen = false
     private var confirmAction = ConfirmAction.NONE
@@ -122,8 +132,34 @@ class ParatrooperTacticalGdxGame(
         Gdx.input.inputProcessor = createInputProcessor()
     }
 
+    fun notifySafeInsetsChanged() {
+        Gdx.app?.postRunnable {
+            refreshSafeInsetsIfChanged()
+        }
+    }
+
+    private fun refreshSafeInsetsIfChanged() {
+        if (!::hudAndModals.isInitialized || lastViewportWidth <= 0 || lastViewportHeight <= 0) return
+        val latest = readCombinedSafeInsetsPx()
+        if (latest != appliedSafeInsetsPx) {
+            applyEdgeToEdgeViewport(lastViewportWidth, lastViewportHeight)
+        }
+    }
+
+    private fun readCombinedSafeInsetsPx(): SafeInsetsPx {
+        val provider = safeInsetsPxProvider()
+        return SafeInsetsPx(
+            top = maxOf(provider.top, Gdx.graphics.safeInsetTop.toFloat()),
+            bottom = maxOf(provider.bottom, Gdx.graphics.safeInsetBottom.toFloat()),
+            left = maxOf(provider.left, Gdx.graphics.safeInsetLeft.toFloat()),
+            right = maxOf(provider.right, Gdx.graphics.safeInsetRight.toFloat()),
+        )
+    }
+
     private fun applyEdgeToEdgeViewport(width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
+        lastViewportWidth = width
+        lastViewportHeight = height
         viewport.update(width, height, false)
         val extraW = (viewport.worldWidth - TacticalEngine.WORLD_W).coerceAtLeast(0f)
         visibleLeftX = -extraW * 0.5f
@@ -134,16 +170,19 @@ class ParatrooperTacticalGdxGame(
         baseCameraY = visibleBottomY + viewport.worldHeight * 0.5f
         camera.position.set(TacticalEngine.WORLD_W * 0.5f, baseCameraY, 0f)
         camera.update()
-        val (providerTopPx, _) = safeInsetsPxProvider()
-        val topPx = maxOf(providerTopPx, Gdx.graphics.safeInsetTop.toFloat())
-        val scaleY = viewport.worldHeight / Gdx.graphics.height.coerceAtLeast(1).toFloat()
-        val safeTopWorld = topPx * scaleY
+        val combined = readCombinedSafeInsetsPx()
+        appliedSafeInsetsPx = combined
+        val scaleY = viewport.worldHeight / height.coerceAtLeast(1).toFloat()
+        val scaleX = viewport.worldWidth / width.coerceAtLeast(1).toFloat()
         hudAndModals.updateViewportBounds(
             bottomY = visibleBottomY,
             topY = visibleTopY,
             leftX = visibleLeftX,
             rightX = visibleRightX,
-            safeTopWorld = safeTopWorld,
+            safeTopWorld = combined.top * scaleY,
+            safeBottomWorld = combined.bottom * scaleY,
+            safeLeftWorld = combined.left * scaleX,
+            safeRightWorld = combined.right * scaleX,
         )
     }
 
@@ -171,7 +210,10 @@ class ParatrooperTacticalGdxGame(
                 if (hudAndModals.pauseBtnRect.contains(x, y)) {
                     if (engine.phase == GamePhase.PLAYING || engine.phase == GamePhase.PAUSED) {
                         engine.togglePause()
-                        if (engine.phase == GamePhase.PAUSED) audioJuice.stopLoop()
+                        if (engine.phase == GamePhase.PAUSED) {
+                            audioJuice.stopLoop()
+                            if (engine.highScore > savedBestScore) savePreferences()
+                        }
                         resetPointers()
                     }
                     return true
@@ -240,6 +282,7 @@ class ParatrooperTacticalGdxGame(
                 engine.phase == GamePhase.PLAYING -> {
                     engine.pauseIfPlaying()
                     audioJuice.stopLoop()
+                    if (engine.highScore > savedBestScore) savePreferences()
                     resetPointers()
                 }
                 engine.phase == GamePhase.PAUSED -> {
@@ -247,9 +290,7 @@ class ParatrooperTacticalGdxGame(
                     resetPointers()
                 }
                 engine.phase == GamePhase.GAME_OVER -> {
-                    engine.resetGame(startImmediately = false)
-                    renderer.resetVfx()
-                    resetPointers()
+                    resetRun(startImmediately = false)
                 }
                 engine.phase == GamePhase.LEVEL_COMPLETE -> Unit
                 else -> Gdx.app.exit()
@@ -274,6 +315,14 @@ class ParatrooperTacticalGdxGame(
         engine.setFiring(false)
     }
 
+    private fun resetRun(startImmediately: Boolean) {
+        if (engine.highScore > savedBestScore) savePreferences()
+        engine.resetGame(startImmediately = startImmediately)
+        renderer.resetVfx()
+        audioJuice.clearTrauma()
+        resetPointers()
+    }
+
     private fun isModalActive(): Boolean =
         settingsOpen || confirmAction != ConfirmAction.NONE || engine.phase != GamePhase.PLAYING
 
@@ -286,14 +335,10 @@ class ParatrooperTacticalGdxGame(
                 confirmAction = ConfirmAction.NONE
                 when (action) {
                     ConfirmAction.QUIT_TO_MENU -> {
-                        engine.resetGame(startImmediately = false)
-                        renderer.resetVfx()
-                        resetPointers()
+                        resetRun(startImmediately = false)
                     }
                     ConfirmAction.RESTART_RUN -> {
-                        engine.resetGame(startImmediately = true)
-                        renderer.resetVfx()
-                        resetPointers()
+                        resetRun(startImmediately = true)
                     }
                     ConfirmAction.RESET_BEST -> {
                         savedBestScore = 0
@@ -332,7 +377,7 @@ class ParatrooperTacticalGdxGame(
                     showFps = !showFps
                     savePreferences()
                 }
-                hudAndModals.settingsRateRow.contains(x, y) -> {
+                buildInfo.showRateApp && hudAndModals.settingsRateRow.contains(x, y) -> {
                     audioJuice.hapticTap(12)
                     onRateApp()
                 }
@@ -346,6 +391,7 @@ class ParatrooperTacticalGdxGame(
         when (engine.phase) {
             GamePhase.READY -> {
                 if (hudAndModals.readyPlayBtn.contains(x, y)) {
+                    audioJuice.clearTrauma()
                     engine.startPlay()
                     resetPointers()
                 } else if (hudAndModals.readySettingsBtn.contains(x, y)) {
@@ -365,18 +411,14 @@ class ParatrooperTacticalGdxGame(
                         if (engine.score > 0 || engine.wave > 1) {
                             confirmAction = ConfirmAction.RESTART_RUN
                         } else {
-                            engine.resetGame(startImmediately = true)
-                            renderer.resetVfx()
-                            resetPointers()
+                            resetRun(startImmediately = true)
                         }
                     }
                     hudAndModals.pauseMenuBtn.contains(x, y) -> {
                         if (engine.score > 0 || engine.wave > 1) {
                             confirmAction = ConfirmAction.QUIT_TO_MENU
                         } else {
-                            engine.resetGame(startImmediately = false)
-                            renderer.resetVfx()
-                            resetPointers()
+                            resetRun(startImmediately = false)
                         }
                     }
                 }
@@ -403,17 +445,13 @@ class ParatrooperTacticalGdxGame(
             GamePhase.GAME_OVER -> {
                 when {
                     hudAndModals.gameOverPlayAgainBtn.contains(x, y) -> {
-                        engine.resetGame(startImmediately = true)
-                        renderer.resetVfx()
-                        resetPointers()
+                        resetRun(startImmediately = true)
                     }
                     hudAndModals.gameOverSettingsBtn.contains(x, y) -> {
                         settingsOpen = true
                     }
                     hudAndModals.gameOverMenuBtn.contains(x, y) -> {
-                        engine.resetGame(startImmediately = false)
-                        renderer.resetVfx()
-                        resetPointers()
+                        resetRun(startImmediately = false)
                     }
                 }
             }
@@ -442,15 +480,7 @@ class ParatrooperTacticalGdxGame(
             resetPointers()
         }
 
-        engine.consumeEvents { event ->
-            handleSimEvent(event)
-            renderer.onSimEvent(event, audioJuice.reducedMotion)
-        }
-
-        if (engine.highScore > savedBestScore) {
-            savedBestScore = engine.highScore
-            savePreferences()
-        }
+        engine.consumeEvents(simEventConsumer)
 
         hudAndModals.updateThrottledTelemetry(dt, Gdx.graphics.framesPerSecond)
 
@@ -458,12 +488,20 @@ class ParatrooperTacticalGdxGame(
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
         if (!startupSplash.isActive || startupSplash.isRevealingUnderlying) {
-            val shake = audioJuice.stepShake(dt, maxOffset = 11f)
-            camera.position.set(
-                TacticalEngine.WORLD_W * 0.5f + shake.first,
-                baseCameraY + shake.second,
-                0f,
-            )
+            if (shouldStepCameraShake(engine.phase, settingsOpen, confirmAction)) {
+                audioJuice.stepShake(dt, maxOffset = 11f)
+                camera.position.set(
+                    TacticalEngine.WORLD_W * 0.5f + audioJuice.shakeX,
+                    baseCameraY + audioJuice.shakeY,
+                    0f,
+                )
+            } else {
+                camera.position.set(
+                    TacticalEngine.WORLD_W * 0.5f,
+                    baseCameraY,
+                    0f,
+                )
+            }
             camera.update()
 
             shapes.projectionMatrix = camera.combined
@@ -587,20 +625,27 @@ class ParatrooperTacticalGdxGame(
             }
             is TacticalEvent.WaveCleared -> {
                 audioJuice.hapticTap(22)
+                if (shouldPersistOnSimEvent(event, engine.highScore, savedBestScore)) {
+                    savePreferences()
+                }
             }
             TacticalEvent.GameOver -> {
                 audioJuice.playSfx("game_over", volume = 1.0f, pitchJitter = 0f)
                 audioJuice.hapticTap(60)
                 audioJuice.addTrauma(0.9f)
-                savePreferences()
+                if (shouldPersistOnSimEvent(event, engine.highScore, savedBestScore)) {
+                    savePreferences()
+                }
             }
         }
     }
 
     private fun savePreferences() {
+        val bestToPersist = maxOf(savedBestScore, engine.highScore)
+        savedBestScore = bestToPersist
         prefsStore.save(
             GameSettingsSnapshot(
-                highScore = maxOf(savedBestScore, engine.highScore),
+                highScore = bestToPersist,
                 soundEnabled = audioJuice.soundEnabled,
                 musicEnabled = audioJuice.musicEnabled,
                 hapticsEnabled = audioJuice.hapticsEnabled,
@@ -614,12 +659,14 @@ class ParatrooperTacticalGdxGame(
     override fun resume() {
         systemReducedMotion = buildInfo.systemReducedMotionProvider()
         audioJuice.reducedMotion = userReducedMotion || systemReducedMotion
+        refreshSafeInsetsIfChanged()
     }
 
     override fun pause() {
         engine.pauseIfPlaying()
         audioJuice.stopLoop()
         audioJuice.syncMusicPlayback(false)
+        audioJuice.clearTrauma()
         resetPointers()
         savePreferences()
     }
@@ -634,6 +681,24 @@ class ParatrooperTacticalGdxGame(
     }
 
     companion object {
+        internal fun shouldPersistOnSimEvent(
+            event: TacticalEvent,
+            currentHighScore: Int,
+            savedBestScore: Int,
+        ): Boolean = when (event) {
+            is TacticalEvent.WaveCleared -> currentHighScore > savedBestScore
+            TacticalEvent.GameOver -> true
+            else -> false
+        }
+
+        internal fun shouldStepCameraShake(
+            phase: GamePhase,
+            settingsOpen: Boolean,
+            confirmAction: ConfirmAction,
+        ): Boolean = !settingsOpen &&
+            confirmAction == ConfirmAction.NONE &&
+            phase != GamePhase.PAUSED
+
         fun playStoreMarketUri(packageName: String): String =
             "market://details?id=$packageName"
 

@@ -22,6 +22,8 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 
+private const val SHAKE_OVERSCAN = 14f
+
 /**
  * Zero-GC 16-bit SNES/Neo-Geo sprite & animation renderer in 540x960 Y-up virtual
  * coordinates, with edge-to-edge sky/ground extension for tall 20:9 displays.
@@ -182,17 +184,21 @@ class TacticalRenderer(
         visibleRightX: Float,
     ) {
         val visibleW = visibleRightX - visibleLeftX
+        val overscanLeft = visibleLeftX - SHAKE_OVERSCAN
+        val overscanBottom = visibleBottomY - SHAKE_OVERSCAN
+        val overscanW = visibleW + 2f * SHAKE_OVERSCAN
         val tex = sprites.bgNightCity
         if (tex == null) {
             shapes.begin(ShapeRenderer.ShapeType.Filled)
             shapes.color = GameUiPalette.BG_CANVAS
-            shapes.rect(visibleLeftX, visibleBottomY, visibleW, visibleTopY - visibleBottomY)
+            shapes.rect(overscanLeft, overscanBottom, overscanW, (visibleTopY - visibleBottomY) + 2f * SHAKE_OVERSCAN)
             shapes.end()
             return
         }
 
-        val skyH = (visibleTopY - TacticalEngine.GROUND_Y).coerceAtLeast(TacticalEngine.WORLD_H - TacticalEngine.GROUND_Y)
-        val scale = max(visibleW / tex.width.toFloat(), skyH / tex.height.toFloat())
+        val skyH = (visibleTopY - TacticalEngine.GROUND_Y + SHAKE_OVERSCAN)
+            .coerceAtLeast(TacticalEngine.WORLD_H - TacticalEngine.GROUND_Y + SHAKE_OVERSCAN)
+        val scale = max(overscanW / tex.width.toFloat(), skyH / tex.height.toFloat())
         val drawW = tex.width * scale
         val drawH = tex.height * scale
         val drawX = (TacticalEngine.WORLD_W - drawW) * 0.5f
@@ -237,19 +243,22 @@ class TacticalRenderer(
         drawSearchlightCone(shapes, 64f, TacticalEngine.GROUND_Y, leftBeamRad, visibleTopY)
         drawSearchlightCone(shapes, TacticalEngine.WORLD_W - 64f, TacticalEngine.GROUND_Y, rightBeamRad, visibleTopY)
 
-        // Seamless dark steel ground deck extending down to visibleBottomY (no letterbox bar)
+        // Seamless dark steel ground deck extending down to visibleBottomY (with camera-shake overscan)
+        val overscanLeft = visibleLeftX - SHAKE_OVERSCAN
+        val overscanBottom = visibleBottomY - SHAKE_OVERSCAN
+        val overscanW = visibleW + 2f * SHAKE_OVERSCAN
         shapes.setColor(0.055f, 0.082f, 0.157f, 1f)
-        shapes.rect(visibleLeftX, visibleBottomY, visibleW, TacticalEngine.GROUND_Y - visibleBottomY)
+        shapes.rect(overscanLeft, overscanBottom, overscanW, TacticalEngine.GROUND_Y - overscanBottom)
         shapes.setColor(0.082f, 0.118f, 0.212f, 0.65f)
-        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y - 10f, visibleW, 10f)
+        shapes.rect(overscanLeft, TacticalEngine.GROUND_Y - 10f, overscanW, 10f)
 
         // Multi-pass glowing emerald-cyan horizon barrier
         shapes.setColor(0.204f, 0.827f, 0.600f, 0.20f)
-        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y - 3f, visibleW, 8f)
+        shapes.rect(overscanLeft, TacticalEngine.GROUND_Y - 3f, overscanW, 8f)
         shapes.setColor(0.204f, 0.827f, 0.600f, 0.72f)
-        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y - 1f, visibleW, 3.5f)
+        shapes.rect(overscanLeft, TacticalEngine.GROUND_Y - 1f, overscanW, 3.5f)
         shapes.setColor(0.84f, 0.98f, 0.96f, 0.95f)
-        shapes.rect(visibleLeftX, TacticalEngine.GROUND_Y, visibleW, 1.5f)
+        shapes.rect(overscanLeft, TacticalEngine.GROUND_Y, overscanW, 1.5f)
 
         // Spatial 4L / 4R perimeter breach slots embedded into ground deck
         drawGroundBreachSlots(shapes, engine.leftLandedCount, isLeft = true, engine = engine, reducedMotion = reducedMotion)

@@ -57,6 +57,11 @@ class AudioAndJuice(
 
     private var trauma: Float = 0f
 
+    var shakeX: Float = 0f
+        private set
+    var shakeY: Float = 0f
+        private set
+
     fun registerSound(key: String, internalPath: String) {
         val resolvedPath = resolvePlatformAudioPath(internalPath)
         if (Gdx.files.internal(resolvedPath).exists()) {
@@ -147,14 +152,23 @@ class AudioAndJuice(
         trauma = (trauma + amount).coerceIn(0f, 1f)
     }
 
-    fun stepShake(dt: Float, maxOffset: Float = 12f): Pair<Float, Float> {
+    fun clearTrauma() {
+        trauma = 0f
+        shakeX = 0f
+        shakeY = 0f
+    }
+
+    fun stepShake(dt: Float, maxOffset: Float = 12f) {
         if (reducedMotion || trauma <= 0f) {
             trauma = 0f
-            return 0f to 0f
+            shakeX = 0f
+            shakeY = 0f
+            return
         }
         trauma = (trauma - 2.6f * dt.coerceAtMost(0.05f)).coerceAtLeast(0f)
         val mag = trauma * trauma * maxOffset
-        return ((Random.nextFloat() * 2f - 1f) * mag) to ((Random.nextFloat() * 2f - 1f) * mag)
+        shakeX = (Random.nextFloat() * 2f - 1f) * mag
+        shakeY = (Random.nextFloat() * 2f - 1f) * mag
     }
 
     override fun dispose() {

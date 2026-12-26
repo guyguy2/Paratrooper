@@ -51,7 +51,7 @@ class TacticalUxGuardTest {
     @Test
     fun `allInteractiveTouchTargetsMeet48UnitFloorAndMinimumSpacing`() {
         val hud = TacticalHudAndModals(AppBuildInfo("1.0.0", 1L, false))
-        // Test both 16:9 default and tall 20:9 Pixel_10 bounds
+        // Test tall 20:9 Pixel_10 bounds (411dp width)
         hud.updateViewportBounds(-88f, 1124f)
 
         val allButtons = listOf(
@@ -81,21 +81,65 @@ class TacticalUxGuardTest {
             "settingsDoneBtn" to hud.settingsDoneBtn,
         )
 
+        val dpPerUnit411 = 411f / 540f
+        val dpPerUnit360 = 360f / 540f
+
         for ((name, rect) in allButtons) {
             assertTrue("$name width ${rect.w} < ${TacticalUiTokens.TOUCH_MIN}", rect.w >= TacticalUiTokens.TOUCH_MIN)
             assertTrue("$name height ${rect.h} < ${TacticalUiTokens.TOUCH_MIN}", rect.h >= TacticalUiTokens.TOUCH_MIN)
+            assertTrue(
+                "$name physical width ${"%.1f".format(rect.w * dpPerUnit411)}dp < 48dp on 411dp phone",
+                rect.w * dpPerUnit411 >= 48f,
+            )
+            assertTrue(
+                "$name physical height ${"%.1f".format(rect.h * dpPerUnit411)}dp < 48dp on 411dp phone",
+                rect.h * dpPerUnit411 >= 48f,
+            )
+            assertTrue(
+                "$name compact width ${"%.1f".format(rect.w * dpPerUnit360)}dp < 42dp on 360dp phone",
+                rect.w * dpPerUnit360 >= 42f,
+            )
+            assertTrue(
+                "$name compact height ${"%.1f".format(rect.h * dpPerUnit360)}dp < 42dp on 360dp phone",
+                rect.h * dpPerUnit360 >= 42f,
+            )
         }
 
-        // FLAK circular touch target diameter >= 48
-        assertTrue("FLAK hit diameter < 48", hud.flakHitRadius * 2f >= TacticalUiTokens.TOUCH_MIN)
+        // FLAK circular touch target diameter >= 48dp even on 360dp phones
+        assertTrue("FLAK hit diameter < 48dp on 411dp", hud.flakHitRadius * 2f * dpPerUnit411 >= 48f)
+        assertTrue("FLAK hit diameter < 48dp on 360dp", hud.flakHitRadius * 2f * dpPerUnit360 >= 48f)
 
-        // Adjacent button separation >= 8u
-        assertTrue("HUD sound/pause horizontal gap < 8u", hud.pauseBtnRect.x - (hud.soundBtnRect.x + hud.soundBtnRect.w) >= TacticalUiTokens.TOUCH_GAP_MIN)
-        assertTrue("Ready CTA gap < 8u", hud.readyPlayBtn.y - (hud.readySettingsBtn.y + hud.readySettingsBtn.h) >= TacticalUiTokens.TOUCH_GAP_MIN)
-        assertTrue("Confirm CTA gap < 8u", hud.confirmCancelBtn.y - (hud.confirmAcceptBtn.y + hud.confirmAcceptBtn.h) >= TacticalUiTokens.TOUCH_GAP_MIN)
-        assertTrue("GameOver side-by-side gap < 8u", hud.gameOverMenuBtn.x - (hud.gameOverSettingsBtn.x + hud.gameOverSettingsBtn.w) >= TacticalUiTokens.TOUCH_GAP_MIN)
-        assertTrue("Upgrade card 0-1 gap < 8u", hud.upgradeCard0.y - (hud.upgradeCard1.y + hud.upgradeCard1.h) >= TacticalUiTokens.TOUCH_GAP_MIN)
-        assertTrue("Upgrade card 1-2 gap < 8u", hud.upgradeCard1.y - (hud.upgradeCard2.y + hud.upgradeCard2.h) >= TacticalUiTokens.TOUCH_GAP_MIN)
+        // Adjacent button separation >= 8dp on both 411dp and 360dp (>= 12u)
+        val horizontalPairs = listOf(
+            "HUD sound/pause" to (hud.soundBtnRect to hud.pauseBtnRect),
+            "GameOver settings/menu" to (hud.gameOverSettingsBtn to hud.gameOverMenuBtn),
+        )
+        for ((label, pair) in horizontalPairs) {
+            val (left, right) = pair
+            val gap = right.x - (left.x + left.w)
+            assertTrue("$label horizontal gap ${"%.1f".format(gap)}u < ${TacticalUiTokens.TOUCH_GAP_MIN}u", gap >= TacticalUiTokens.TOUCH_GAP_MIN)
+            assertTrue("$label horizontal gap ${"%.1f".format(gap * dpPerUnit360)}dp < 8dp on 360dp", gap * dpPerUnit360 >= 8f)
+        }
+
+        val verticalPairs = listOf(
+            "Ready Play/Settings" to (hud.readySettingsBtn to hud.readyPlayBtn),
+            "Paused Menu/Restart" to (hud.pauseMenuBtn to hud.pauseRestartBtn),
+            "Paused Restart/Settings" to (hud.pauseRestartBtn to hud.pauseSettingsBtn),
+            "Paused Settings/Resume" to (hud.pauseSettingsBtn to hud.pauseResumeBtn),
+            "Confirm Accept/Cancel" to (hud.confirmAcceptBtn to hud.confirmCancelBtn),
+            "Upgrade 2/1" to (hud.upgradeCard2 to hud.upgradeCard1),
+            "Upgrade 1/0" to (hud.upgradeCard1 to hud.upgradeCard0),
+            "GameOver Settings/PlayAgain" to (hud.gameOverSettingsBtn to hud.gameOverPlayAgainBtn),
+            "GameOver Menu/PlayAgain" to (hud.gameOverMenuBtn to hud.gameOverPlayAgainBtn),
+            "Settings Done/ResetBest" to (hud.settingsDoneBtn to hud.settingsResetBestRow),
+            "Settings Sound/Close" to (hud.settingsSoundRow to hud.settingsCloseBtn),
+        )
+        for ((label, pair) in verticalPairs) {
+            val (lower, upper) = pair
+            val gap = upper.y - (lower.y + lower.h)
+            assertTrue("$label vertical gap ${"%.1f".format(gap)}u < ${TacticalUiTokens.TOUCH_GAP_MIN}u", gap >= TacticalUiTokens.TOUCH_GAP_MIN)
+            assertTrue("$label vertical gap ${"%.1f".format(gap * dpPerUnit360)}dp < 8dp on 360dp", gap * dpPerUnit360 >= 8f)
+        }
 
         // Modal cards never exceed CARD_MAX_W (420u)
         val cards = listOf(hud.readyCard, hud.pausedCard, hud.confirmCard, hud.levelCompleteCard, hud.gameOverCard, hud.settingsCard)
@@ -112,6 +156,91 @@ class TacticalUxGuardTest {
         assertTrue(
             "settingsRateRow must not overlap settingsResetBestRow",
             hud.settingsRateRow.y >= hud.settingsResetBestRow.y + hud.settingsResetBestRow.h,
+        )
+    }
+
+    @Test
+    fun `safeAreaInsetsKeepHudFlakAndSplashClearAcrossDisplayProfiles`() {
+        val hud = TacticalHudAndModals(AppBuildInfo("1.0.0", 1L, false))
+
+        // 1. Compact 16:9 screen with deep 56u top display cutout and 48u bottom nav bar
+        hud.updateViewportBounds(
+            bottomY = 0f,
+            topY = 960f,
+            leftX = 0f,
+            rightX = 540f,
+            safeTopWorld = 56f,
+            safeBottomWorld = 48f,
+        )
+        assertTrue(
+            "16:9 soundBtn top (${hud.soundBtnRect.y + hud.soundBtnRect.h}) intrudes into 56u top cutout (904)",
+            hud.soundBtnRect.y + hud.soundBtnRect.h <= 960f - 56f,
+        )
+        assertTrue(
+            "16:9 pauseBtn top (${hud.pauseBtnRect.y + hud.pauseBtnRect.h}) intrudes into 56u top cutout (904)",
+            hud.pauseBtnRect.y + hud.pauseBtnRect.h <= 960f - 56f,
+        )
+        assertTrue(
+            "16:9 FLAK bottom (${hud.flakBtnCenterY - hud.flakHitRadius}) intrudes into 48u bottom inset",
+            hud.flakBtnCenterY - hud.flakHitRadius >= 48f,
+        )
+        assertTrue(
+            "16:9 splash skip hint (${hud.splashSkipHintY}) intrudes into 48u bottom inset",
+            hud.splashSkipHintY >= 48f + 24f,
+        )
+
+        // 2. 4:3 iPad wide viewport
+        hud.updateViewportBounds(
+            bottomY = 0f,
+            topY = 960f,
+            leftX = -90f,
+            rightX = 630f,
+            safeTopWorld = 24f,
+            safeBottomWorld = 20f,
+        )
+        assertTrue(
+            "4:3 iPad pauseBtn top (${hud.pauseBtnRect.y + hud.pauseBtnRect.h}) intrudes into top safe inset",
+            hud.pauseBtnRect.y + hud.pauseBtnRect.h <= 960f - 24f,
+        )
+
+        // 3. Tall 20:9 Dynamic Island / Pixel_10 profile (82u top, 48u bottom)
+        hud.updateViewportBounds(
+            bottomY = -88f,
+            topY = 1124f,
+            leftX = 0f,
+            rightX = 540f,
+            safeTopWorld = 82f,
+            safeBottomWorld = 48f,
+        )
+        assertTrue(
+            "20:9 soundBtn top (${hud.soundBtnRect.y + hud.soundBtnRect.h}) intrudes into 82u Dynamic Island (${1124f - 82f})",
+            hud.soundBtnRect.y + hud.soundBtnRect.h <= 1124f - 82f,
+        )
+        assertTrue(
+            "20:9 pauseBtn top (${hud.pauseBtnRect.y + hud.pauseBtnRect.h}) intrudes into 82u Dynamic Island (${1124f - 82f})",
+            hud.pauseBtnRect.y + hud.pauseBtnRect.h <= 1124f - 82f,
+        )
+        assertTrue(
+            "20:9 FLAK bottom (${hud.flakBtnCenterY - hud.flakHitRadius}) intrudes into bottom safe inset (${-88f + 48f})",
+            hud.flakBtnCenterY - hud.flakHitRadius >= -88f + 48f,
+        )
+        assertTrue(
+            "20:9 splash skip hint (${hud.splashSkipHintY}) intrudes into bottom safe inset",
+            hud.splashSkipHintY >= -88f + 48f + 24f,
+        )
+
+        // 4. Compact 16:9 with unusually tall 100u bottom navigation bar lifts FLAK cleanly above it
+        hud.updateViewportBounds(
+            bottomY = 0f,
+            topY = 960f,
+            leftX = 0f,
+            rightX = 540f,
+            safeTopWorld = 32f,
+            safeBottomWorld = 100f,
+        )
+        assertTrue(
+            "16:9 FLAK bottom (${hud.flakBtnCenterY - hud.flakHitRadius}) must lift above 100u bottom inset",
+            hud.flakBtnCenterY - hud.flakHitRadius >= 100f,
         )
     }
 

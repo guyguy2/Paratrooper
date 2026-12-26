@@ -34,8 +34,9 @@ object TacticalUiTokens {
     const val RADIUS_SM: Float = 8f
     const val RADIUS_MD: Float = 12f
     const val RADIUS_LG: Float = 16f
-    const val TOUCH_MIN: Float = 48f
-    const val TOUCH_GAP_MIN: Float = 8f
+    // 64u >= 48.7dp on 411dp phones (Pixel_10); 12u gap >= 8.0dp on 360dp phones
+    const val TOUCH_MIN: Float = 64f
+    const val TOUCH_GAP_MIN: Float = 12f
     const val CARD_MAX_W: Float = 420f
 
     // Menu typography scale tokens (logical scale multiplied by GameUiPrimitives.fontUnitScale)

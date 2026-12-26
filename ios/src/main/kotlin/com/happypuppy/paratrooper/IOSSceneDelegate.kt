@@ -29,6 +29,7 @@ class IOSSceneDelegate : UIWindowSceneDelegateAdapter() {
         window.windowScene = windowScene
         setWindow(window)
         window.makeKeyAndVisible()
+        launcher()?.notifySafeInsetsChanged()
     }
 
     override fun sceneWillEnterForeground(scene: UIScene) {
@@ -37,6 +38,7 @@ class IOSSceneDelegate : UIWindowSceneDelegateAdapter() {
 
     override fun sceneDidBecomeActive(scene: UIScene) {
         launcher()?.didBecomeActive(UIApplication.getSharedApplication())
+        launcher()?.notifySafeInsetsChanged()
     }
 
     override fun sceneWillResignActive(scene: UIScene) {

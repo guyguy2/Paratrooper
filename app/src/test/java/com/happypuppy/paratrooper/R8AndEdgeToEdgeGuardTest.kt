@@ -77,11 +77,63 @@ class R8AndEdgeToEdgeGuardTest {
             "Paratrooper must remain offline-first with zero INTERNET permission",
             !manifestXml.contains("android.permission.INTERNET"),
         )
+        assertTrue(
+            "AndroidManifest.xml must declare android:appCategory=\"game\" for Android 16 large screens",
+            manifestXml.contains("""android:appCategory="game""""),
+        )
+        val configChangesMatch = Regex("""android:configChanges="([^"]+)"""").find(manifestXml)
+        assertTrue("android:configChanges must be declared on AndroidLauncher", configChangesMatch != null)
+        val configTokens = configChangesMatch!!.groupValues[1].split("|").toSet()
+        for (required in listOf("smallestScreenSize", "density", "uiMode")) {
+            assertTrue(
+                "android:configChanges missing '$required' (found: $configTokens)",
+                required in configTokens,
+            )
+        }
 
         val buildGradle = File(appDir, "build.gradle.kts").readText()
         val targetMatch = Regex("""targetSdk\s*=\s*(\d+)""").find(buildGradle)
         assertTrue("targetSdk must be declared in app/build.gradle.kts", targetMatch != null)
         val targetSdk = targetMatch!!.groupValues[1].toInt()
         assertTrue("targetSdk ($targetSdk) must be >= 36", targetSdk >= 36)
+    }
+
+    @Test
+    fun iosPlistAndLauncherMeetAppStoreCapabilitiesAndReviewContract() {
+        val repoRoot = resolveAppDir().parentFile
+        val infoPlist = File(repoRoot, "ios/Info.plist.xml").readText()
+        assertTrue(
+            "ios/Info.plist.xml must declare UIRequiredDeviceCapabilities",
+            infoPlist.contains("<key>UIRequiredDeviceCapabilities</key>"),
+        )
+        assertTrue(
+            "ios/Info.plist.xml UIRequiredDeviceCapabilities must include arm64",
+            infoPlist.contains("<string>arm64</string>"),
+        )
+        assertTrue(
+            "ios/Info.plist.xml must declare ITSAppUsesNonExemptEncryption false",
+            Regex("""<key>ITSAppUsesNonExemptEncryption</key>\s*<false\s*/>""").containsMatchIn(infoPlist),
+        )
+        assertTrue(
+            "ios/Info.plist.xml must inject AppleAppId via robovm.properties",
+            Regex("""<key>AppleAppId</key>\s*<string>\$\{app\.appleAppId\}</string>""").containsMatchIn(infoPlist),
+        )
+
+        val iosLauncher = File(
+            repoRoot,
+            "ios/src/main/kotlin/com/happypuppy/paratrooper/IOSLauncher.kt",
+        ).readText()
+        assertTrue(
+            "IOSLauncher.kt must not call deprecated SKStoreReviewController.requestReview()",
+            !iosLauncher.contains("requestReview()"),
+        )
+        assertTrue(
+            "IOSLauncher.kt must use requestReviewInScene(scene) fallback",
+            iosLauncher.contains("requestReviewInScene("),
+        )
+        assertTrue(
+            "IOSLauncher.kt must read AppleAppId from NSBundle",
+            iosLauncher.contains("\"AppleAppId\""),
+        )
     }
 }

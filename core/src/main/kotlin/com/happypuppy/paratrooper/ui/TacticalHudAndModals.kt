@@ -25,12 +25,20 @@ enum class ConfirmAction {
     RESET_BEST,
 }
 
+data class SafeInsetsPx(
+    val top: Float = 0f,
+    val bottom: Float = 0f,
+    val left: Float = 0f,
+    val right: Float = 0f,
+)
+
 data class AppBuildInfo(
     val versionName: String,
     val versionCode: Long,
     val systemReducedMotion: Boolean,
     val systemReducedMotionProvider: () -> Boolean = { systemReducedMotion },
     val storeLabel: String = "Play Store",
+    val showRateApp: Boolean = true,
 )
 
 /**
@@ -50,69 +58,87 @@ class TacticalHudAndModals(
         private set
     var visibleTopY: Float = TacticalEngine.WORLD_H
         private set
-    var hudBottomY: Float = TacticalEngine.PLAY_TOP
+    var hudBottomY: Float = ParatrooperUiControls.DEFAULT_HUD_BOTTOM_Y
+        private set
+    var safeTopWorld: Float = 0f
+        private set
+    var safeBottomWorld: Float = 0f
+        private set
+    var safeLeftWorld: Float = 0f
+        private set
+    var safeRightWorld: Float = 0f
+        private set
+    var hudLeftX: Float = 18f
+        private set
+    var hudRightX: Float = 524f
+        private set
+    var splashSkipHintY: Float = 62f
+        private set
+    var splashBarY: Float = 92f
         private set
 
-    // Top HUD interactive buttons (>= 48x48, 10u separation, anchored dynamically inside HUD)
-    var soundBtnRect = HitRect(414f, TacticalEngine.PLAY_TOP + 48f, 50f, 48f)
+    // Top HUD interactive buttons (64x64u >= 48.7dp on 411dp phones, 12u gap >= 8dp on 360dp)
+    var soundBtnRect = HitRect(392f, ParatrooperUiControls.DEFAULT_HUD_BOTTOM_Y + 40f, 64f, 64f)
         private set
-    var pauseBtnRect = HitRect(474f, TacticalEngine.PLAY_TOP + 48f, 50f, 48f)
+    var pauseBtnRect = HitRect(468f, ParatrooperUiControls.DEFAULT_HUD_BOTTOM_Y + 40f, 64f, 64f)
         private set
 
-    // Bottom-right FLAK thumb button (diameter 70u visual / 84u hit target)
-    val flakBtnCenterX = 474f
-    val flakBtnCenterY = 128f
+    // Bottom-right FLAK thumb button (diameter 70u visual / 84u hit target, lifts clear of bottom/right safe insets)
+    var flakBtnCenterX: Float = 474f
+        private set
+    var flakBtnCenterY: Float = 128f
+        private set
     val flakVisualRadius = 35f
     val flakHitRadius = 42f
 
-    // Modal cards (width 420 <= TacticalUiTokens.CARD_MAX_W)
-    val readyCard = HitRect(60f, 232f, 420f, 448f)
-    val readyBestPill = HitRect(152f, 422f, 236f, 36f)
-    val readyPlayBtn = HitRect(108f, 338f, 324f, 54f)
-    val readySettingsBtn = HitRect(108f, 268f, 324f, 50f)
+    // Modal cards (width 420 <= TacticalUiTokens.CARD_MAX_W; all interactive targets >= 64u with >= 12u gaps)
+    val readyCard = HitRect(60f, 208f, 420f, 480f)
+    val readyBestPill = HitRect(152f, 404f, 236f, 36f)
+    val readyPlayBtn = HitRect(108f, 316f, 324f, 64f)
+    val readySettingsBtn = HitRect(108f, 236f, 324f, 64f)
 
-    val pausedCard = HitRect(60f, 214f, 420f, 464f)
-    val pauseResumeBtn = HitRect(108f, 494f, 324f, 54f)
-    val pauseSettingsBtn = HitRect(108f, 428f, 324f, 50f)
-    val pauseRestartBtn = HitRect(108f, 362f, 324f, 50f)
-    val pauseMenuBtn = HitRect(108f, 296f, 324f, 50f)
+    val pausedCard = HitRect(60f, 180f, 420f, 524f)
+    val pauseResumeBtn = HitRect(108f, 446f, 324f, 64f)
+    val pauseSettingsBtn = HitRect(108f, 368f, 324f, 64f)
+    val pauseRestartBtn = HitRect(108f, 290f, 324f, 64f)
+    val pauseMenuBtn = HitRect(108f, 212f, 324f, 64f)
 
-    val confirmCard = HitRect(60f, 296f, 420f, 308f)
-    val confirmCancelBtn = HitRect(108f, 408f, 324f, 52f)
-    val confirmAcceptBtn = HitRect(108f, 336f, 324f, 50f)
+    val confirmCard = HitRect(60f, 276f, 420f, 344f)
+    val confirmCancelBtn = HitRect(108f, 384f, 324f, 64f)
+    val confirmAcceptBtn = HitRect(108f, 304f, 324f, 64f)
 
     val levelCompleteCard = HitRect(60f, 168f, 420f, 596f)
     val upgradeCard0 = HitRect(84f, 530f, 372f, 114f)
     val upgradeCard1 = HitRect(84f, 400f, 372f, 114f)
     val upgradeCard2 = HitRect(84f, 270f, 372f, 114f)
 
-    val gameOverCard = HitRect(60f, 210f, 420f, 480f)
-    val newBestPill = HitRect(184f, 592f, 172f, 32f)
-    val gameOverPlayAgainBtn = HitRect(108f, 358f, 324f, 54f)
-    val gameOverSettingsBtn = HitRect(108f, 288f, 154f, 50f)
-    val gameOverMenuBtn = HitRect(278f, 288f, 154f, 50f)
+    val gameOverCard = HitRect(60f, 190f, 420f, 516f)
+    val newBestPill = HitRect(184f, 588f, 172f, 32f)
+    val gameOverPlayAgainBtn = HitRect(108f, 304f, 324f, 64f)
+    val gameOverSettingsBtn = HitRect(108f, 224f, 154f, 64f)
+    val gameOverMenuBtn = HitRect(278f, 224f, 154f, 64f)
 
     // Option A Settings modal with grouped cards and dedicated Close (X) + Done
-    val settingsCard = HitRect(60f, 86f, 420f, 770f)
-    val settingsCloseBtn = HitRect(414f, 792f, 48f, 48f)
-    val settingsAudioCard = HitRect(80f, 642f, 380f, 112f)
-    val settingsSoundRow = HitRect(80f, 698f, 380f, 56f)
-    val settingsHapticsRow = HitRect(80f, 642f, 380f, 56f)
-    val settingsDisplayCard = HitRect(80f, 490f, 380f, 112f)
-    val settingsMotionRow = HitRect(80f, 546f, 380f, 56f)
-    val settingsFpsRow = HitRect(80f, 490f, 380f, 56f)
-    val settingsAboutCard = HitRect(80f, 186f, 380f, 264f)
-    val settingsRateRow = HitRect(80f, 242f, 380f, 56f)
-    val settingsResetBestRow = HitRect(80f, 186f, 380f, 56f)
-    val settingsDoneBtn = HitRect(108f, 108f, 324f, 52f)
+    val settingsCard = HitRect(60f, 48f, 420f, 828f)
+    val settingsCloseBtn = HitRect(396f, 796f, 64f, 64f)
+    val settingsAudioCard = HitRect(80f, 618f, 380f, 128f)
+    val settingsSoundRow = HitRect(80f, 682f, 380f, 64f)
+    val settingsHapticsRow = HitRect(80f, 618f, 380f, 64f)
+    val settingsDisplayCard = HitRect(80f, 456f, 380f, 128f)
+    val settingsMotionRow = HitRect(80f, 520f, 380f, 64f)
+    val settingsFpsRow = HitRect(80f, 456f, 380f, 64f)
+    val settingsAboutCard = HitRect(80f, 148f, 380f, 274f)
+    val settingsRateRow = HitRect(80f, 212f, 380f, 64f)
+    val settingsResetBestRow = HitRect(80f, 148f, 380f, 64f)
+    val settingsDoneBtn = HitRect(108f, 66f, 324f, 64f)
 
     private val versionPillText = "Version ${buildInfo.versionName} (${buildInfo.versionCode})"
-    val versionPillRect = HitRect(98f, 374f, 206f, 30f)
-    val trustPillRect = HitRect(96f, 336f, 348f, 30f)
+    val versionPillRect = HitRect(98f, 348f, 206f, 30f)
+    val trustPillRect = HitRect(96f, 312f, 348f, 30f)
     private val wavePillRect = HitRect(204f, 0f, 112f, 32f)
     private val upgradePillRect = HitRect(204f, 0f, 112f, 24f)
 
-    // Cached HUD strings (dirty-only updates, zero per-frame StringBuilder churn)
+    // Cached HUD & modal strings (dirty-only updates, zero per-frame StringBuilder churn)
     private var lastScore = -1
     private var lastWave = -1
     private var lastFlakPct = -1
@@ -125,6 +151,34 @@ class TacticalHudAndModals(
     private var cachedUpgradeText = ""
     private var cachedFpsText = "60 FPS"
     private var fpsAccum = 0f
+
+    private var lastReadyHighScore = -1
+    private var cachedReadyBestText = "BEST SCORE  00000"
+
+    private var lastPausedWave = -1
+    private var lastPausedScore = -1
+    private var lastPausedBest = -1
+    private var cachedPausedStatsText = "WAVE 01  |  SCORE 00000  |  BEST 00000"
+
+    private var lastLcWave = -1
+    private var lastLcRapid = -1
+    private var lastLcWide = -1
+    private var lastLcFlakCdTenths = -1
+    private var lastLcBunkerHp = -1
+    private var lastLcMaxBunkerHp = -1
+    private var lastLcLeftLanded = -1
+    private var lastLcRightLanded = -1
+    private var cachedLcTitle = "WAVE 01 CLEARED"
+    private var cachedLcRapidStat = "Lv.0 -> Lv.1"
+    private var cachedLcFlakStat = "Lv.0  |  CD 8.0s"
+    private var cachedLcRepairStat = "HP 3/3 -> 3/3  |  Breach L:0 R:0"
+    private var cachedLcNextWaveHint = "Tap an upgrade card to launch Wave 02"
+
+    private var lastGoScore = -1
+    private var lastGoBest = -1
+    private var lastGoWavesCleared = -1
+    private var cachedGoScoreText = "SCORE 00000  |  BEST 00000"
+    private var cachedGoWavesText = "WAVES CLEARED: 00"
 
     private val scratchSplashBg = Color()
     private val scratchSplashAccent = Color()
@@ -140,17 +194,45 @@ class TacticalHudAndModals(
         leftX: Float = 0f,
         rightX: Float = TacticalEngine.WORLD_W,
         safeTopWorld: Float = 0f,
+        safeBottomWorld: Float = 0f,
+        safeLeftWorld: Float = 0f,
+        safeRightWorld: Float = 0f,
     ) {
         visibleLeftX = leftX
         visibleRightX = rightX
         visibleBottomY = bottomY
         visibleTopY = topY
+        this.safeTopWorld = safeTopWorld.coerceAtLeast(0f)
+        this.safeBottomWorld = safeBottomWorld.coerceAtLeast(0f)
+        this.safeLeftWorld = safeLeftWorld.coerceAtLeast(0f)
+        this.safeRightWorld = safeRightWorld.coerceAtLeast(0f)
+
         val baseStatusInset = if (topY > TacticalEngine.WORLD_H + 20f) 48f else 28f
-        val statusInset = maxOf(baseStatusInset, safeTopWorld + 8f)
-        val hudContentH = 104f
-        hudBottomY = maxOf(TacticalEngine.PLAY_TOP, topY - (hudContentH + statusInset))
-        soundBtnRect = HitRect(414f, hudBottomY + 46f, 50f, 48f)
-        pauseBtnRect = HitRect(474f, hudBottomY + 46f, 50f, 48f)
+        val statusInset = maxOf(baseStatusInset, this.safeTopWorld + 8f)
+        val hudContentH = 112f
+        val clearTopHudBottomY = topY - (hudContentH + statusInset)
+        // Clear deep display cutouts even on compact 16:9 screens rather than pinning buttons into the cutout.
+        hudBottomY = clearTopHudBottomY.coerceAtLeast(TacticalEngine.PLAY_TOP - 80f)
+
+        hudLeftX = maxOf(18f, visibleLeftX + this.safeLeftWorld + 10f)
+        hudRightX = minOf(524f, visibleRightX - this.safeRightWorld - 10f)
+
+        val btnW = TacticalUiTokens.TOUCH_MIN
+        val btnH = TacticalUiTokens.TOUCH_MIN
+        val btnGap = TacticalUiTokens.TOUCH_GAP_MIN
+        val pauseRight = minOf(532f, visibleRightX - this.safeRightWorld - 8f)
+        val pauseX = pauseRight - btnW
+        val soundX = pauseX - btnGap - btnW
+        val btnY = hudBottomY + 40f
+        soundBtnRect = HitRect(soundX, btnY, btnW, btnH)
+        pauseBtnRect = HitRect(pauseX, btnY, btnW, btnH)
+
+        flakBtnCenterX = minOf(474f, visibleRightX - this.safeRightWorld - flakHitRadius - 8f)
+        flakBtnCenterY = maxOf(128f, visibleBottomY + this.safeBottomWorld + flakHitRadius + 12f)
+
+        val safeFloorY = visibleBottomY + this.safeBottomWorld
+        splashSkipHintY = maxOf(visibleBottomY + 62f, safeFloorY + 34f)
+        splashBarY = splashSkipHintY + 30f
     }
 
     fun isInsideFlakButton(x: Float, y: Float): Boolean =
@@ -219,13 +301,23 @@ class TacticalHudAndModals(
             )
         }
 
-        // Top-right Audio & Pause tactile icon buttons (>= 48x48, 10u gap)
+        // Top-right Audio & Pause tactile icon buttons (64x64u hit rects with sleek inset visual chrome)
+        val hudVisualPadX = 3f
+        val hudVisualPadY = 5f
+        val soundVisX = soundBtnRect.x + hudVisualPadX
+        val soundVisY = soundBtnRect.y + hudVisualPadY
+        val soundVisW = soundBtnRect.w - hudVisualPadX * 2f
+        val soundVisH = soundBtnRect.h - hudVisualPadY * 2f
+        val pauseVisX = pauseBtnRect.x + hudVisualPadX
+        val pauseVisY = pauseBtnRect.y + hudVisualPadY
+        val pauseVisW = pauseBtnRect.w - hudVisualPadX * 2f
+        val pauseVisH = pauseBtnRect.h - hudVisualPadY * 2f
         GameUiPrimitives.drawOutlinedRoundedRect(
             shapes = shapes,
-            x = soundBtnRect.x,
-            y = soundBtnRect.y,
-            w = soundBtnRect.w,
-            h = soundBtnRect.h,
+            x = soundVisX,
+            y = soundVisY,
+            w = soundVisW,
+            h = soundVisH,
             radius = 12f,
             borderWidth = 1.2f,
             borderColor = GameUiPalette.BORDER_SUBTLE,
@@ -233,10 +325,10 @@ class TacticalHudAndModals(
         )
         GameUiPrimitives.drawOutlinedRoundedRect(
             shapes = shapes,
-            x = pauseBtnRect.x,
-            y = pauseBtnRect.y,
-            w = pauseBtnRect.w,
-            h = pauseBtnRect.h,
+            x = pauseVisX,
+            y = pauseVisY,
+            w = pauseVisW,
+            h = pauseVisH,
             radius = 12f,
             borderWidth = 1.2f,
             borderColor = GameUiPalette.BORDER_SUBTLE,
@@ -244,9 +336,9 @@ class TacticalHudAndModals(
         )
         // Bottom accent status bars inside buttons
         shapes.color = if (soundEnabled) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.ACCENT_DANGER
-        shapes.rect(soundBtnRect.x + 11f, soundBtnRect.y + 5f, soundBtnRect.w - 22f, 3f)
+        shapes.rect(soundVisX + 11f, soundVisY + 5f, soundVisW - 22f, 3f)
         shapes.color = if (engine.phase == GamePhase.PAUSED) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_PRIMARY
-        shapes.rect(pauseBtnRect.x + 11f, pauseBtnRect.y + 5f, pauseBtnRect.w - 22f, 3f)
+        shapes.rect(pauseVisX + 11f, pauseVisY + 5f, pauseVisW - 22f, 3f)
 
         // Vector icons inside top-right buttons
         GameUiPrimitives.drawSpeakerIcon(shapes, soundBtnRect.centerX, soundBtnRect.centerY + 2f, soundEnabled)
@@ -254,7 +346,7 @@ class TacticalHudAndModals(
 
         // Row 2 Left: 3 rounded Bunker HP pills
         for (i in 0 until TacticalEngine.MAX_BUNKER_HP) {
-            val px = 18f + i * 34f
+            val px = hudLeftX + i * 34f
             val fill = if (i < engine.bunkerHp) {
                 when (engine.bunkerHp) {
                     3 -> GameUiPalette.ACCENT_SUCCESS
@@ -302,10 +394,10 @@ class TacticalHudAndModals(
 
         // HUD & FLAK text pass
         batch.begin()
-        GameUiPrimitives.drawLeftText(batch, font, cachedScoreText, 18f, row1Y + 13f, 1.32f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, cachedScoreText, hudLeftX, row1Y + 13f, 1.32f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, cachedWaveText, wavePillRect.centerX, row1Y, 1.05f, GameUiPalette.ACCENT_SUCCESS)
 
-        GameUiPrimitives.drawLeftText(batch, font, "BUNKER", 18f, hudBottomY + 46f, 0.78f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, "BUNKER", hudLeftX, hudBottomY + 46f, 0.78f, GameUiPalette.TEXT_SECONDARY)
         if (hasUpgrades) {
             GameUiPrimitives.drawCenteredText(
                 batch,
@@ -319,7 +411,7 @@ class TacticalHudAndModals(
             )
         }
         if (showFps) {
-            GameUiPrimitives.drawRightText(batch, font, layout, cachedFpsText, 524f, hudBottomY + 29f, 0.85f, GameUiPalette.TEXT_SECONDARY)
+            GameUiPrimitives.drawRightText(batch, font, layout, cachedFpsText, hudRightX, hudBottomY + 29f, 0.85f, GameUiPalette.TEXT_SECONDARY)
         }
 
         // FLAK button text
@@ -442,13 +534,18 @@ class TacticalHudAndModals(
         )
         shapes.end()
 
+        if (engine.highScore != lastReadyHighScore) {
+            lastReadyHighScore = engine.highScore
+            cachedReadyBestText = "BEST SCORE  ${pad5(lastReadyHighScore)}"
+        }
+
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PARATROOPER", 270f, 642f, TacticalUiTokens.MENU_TITLE_HERO, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "TACTICAL COMMAND", 270f, 600f, TacticalUiTokens.MENU_SUBTITLE, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Hold & drag to aim autocannon", 270f, 554f, TacticalUiTokens.MENU_BODY, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Tap FLAK when charged for airburst", 270f, 522f, TacticalUiTokens.MENU_BODY, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Defend Bunker HP & stop 4-trooper breach", 270f, 490f, TacticalUiTokens.MENU_BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST SCORE  ${pad5(engine.highScore)}", readyBestPill.centerX, readyBestPill.centerY, TacticalUiTokens.MENU_PILL, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PARATROOPER", 270f, 640f, TacticalUiTokens.MENU_TITLE_HERO, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "TACTICAL COMMAND", 270f, 594f, TacticalUiTokens.MENU_SUBTITLE, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Hold & drag to aim autocannon", 270f, 544f, TacticalUiTokens.MENU_BODY, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Tap FLAK when charged for airburst", 270f, 510f, TacticalUiTokens.MENU_BODY, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Defend Bunker HP & stop 4-trooper breach", 270f, 476f, TacticalUiTokens.MENU_BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedReadyBestText, readyBestPill.centerX, readyBestPill.centerY, TacticalUiTokens.MENU_PILL, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "DEPLOY", readyPlayBtn.centerX, readyPlayBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY, GameUiPalette.DARK_INK)
         GameUiPrimitives.drawLeftCenteredText(
             batch = batch,
@@ -515,15 +612,22 @@ class TacticalHudAndModals(
         )
         shapes.end()
 
+        if (engine.wave != lastPausedWave || engine.score != lastPausedScore || engine.highScore != lastPausedBest) {
+            lastPausedWave = engine.wave
+            lastPausedScore = engine.score
+            lastPausedBest = engine.highScore
+            cachedPausedStatsText = "WAVE ${pad2(lastPausedWave)}  |  SCORE ${pad5(lastPausedScore)}  |  BEST ${pad5(lastPausedBest)}"
+        }
+
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", 270f, 640f, TacticalUiTokens.MENU_TITLE_PAUSED, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", 270f, 646f, TacticalUiTokens.MENU_TITLE_PAUSED, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(
             batch,
             font,
             layout,
-            "WAVE ${pad2(engine.wave)}  |  SCORE ${pad5(engine.score)}  |  BEST ${pad5(engine.highScore)}",
+            cachedPausedStatsText,
             270f,
-            590f,
+            580f,
             TacticalUiTokens.MENU_STAT_COMPACT,
             GameUiPalette.TEXT_SECONDARY,
         )
@@ -569,8 +673,8 @@ class TacticalHudAndModals(
         }
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, title, 270f, 560f, TacticalUiTokens.MENU_TITLE_CONFIRM, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, warning, 270f, 514f, TacticalUiTokens.MENU_BODY_CONFIRM, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, title, 270f, 562f, TacticalUiTokens.MENU_TITLE_CONFIRM, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, warning, 270f, 510f, TacticalUiTokens.MENU_BODY_CONFIRM, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CANCEL (STAY)", confirmCancelBtn.centerX, confirmCancelBtn.centerY, TacticalUiTokens.MENU_CTA_CONFIRM, GameUiPalette.DARK_INK)
         GameUiPrimitives.drawCenteredText(batch, font, layout, acceptLabel, confirmAcceptBtn.centerX, confirmAcceptBtn.centerY, TacticalUiTokens.MENU_CTA_CONFIRM_ACCEPT, GameUiPalette.DARK_INK)
         batch.end()
@@ -598,32 +702,28 @@ class TacticalHudAndModals(
         drawUpgradeTile(shapes, upgradeCard2, GameUiPalette.ACCENT_SUCCESS)
         shapes.end()
 
+        refreshCachedLevelCompleteStrings(engine)
+
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "WAVE ${pad2(engine.wave)} CLEARED", 270f, 728f, TacticalUiTokens.MENU_TITLE_WAVE, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedLcTitle, 270f, 728f, TacticalUiTokens.MENU_TITLE_WAVE, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CHOOSE ONE TACTICAL UPGRADE", 270f, 686f, TacticalUiTokens.MENU_SUBTITLE_COMPACT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 0: RAPID_LOADER
         GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.RAPID_LOADER.title, upgradeCard0.x + 26f, upgradeCard0.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, "+20% Autocannon Fire Rate", upgradeCard0.x + 26f, upgradeCard0.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Lv.${engine.rapidLoaderStacks} -> Lv.${engine.rapidLoaderStacks + 1}", upgradeCard0.x + 26f, upgradeCard0.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, cachedLcRapidStat, upgradeCard0.x + 26f, upgradeCard0.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 1: WIDE_FLAK
         GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.WIDE_FLAK.title, upgradeCard1.x + 26f, upgradeCard1.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawLeftText(batch, font, "+25% Flak Radius & -1.0s CD (Min 3.0s)", upgradeCard1.x + 26f, upgradeCard1.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC_LONG, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "Lv.${engine.wideFlakStacks}  |  CD ${formatTenths(engine.effectiveFlakCooldown)}s", upgradeCard1.x + 26f, upgradeCard1.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, cachedLcFlakStat, upgradeCard1.x + 26f, upgradeCard1.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT, GameUiPalette.TEXT_SECONDARY)
 
         // Card 2: BUNKER_REPAIR
-        val nextHp = minOf(engine.maxBunkerHp, engine.bunkerHp + 1)
         GameUiPrimitives.drawLeftText(batch, font, TacticalUpgrade.BUNKER_REPAIR.title, upgradeCard2.x + 26f, upgradeCard2.y + 98f, TacticalUiTokens.MENU_UPGRADE_TITLE, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawLeftText(batch, font, "+1 Bunker HP (Max 3) & -1 Landed / Side", upgradeCard2.x + 26f, upgradeCard2.y + 66f, TacticalUiTokens.MENU_UPGRADE_DESC_LONG, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, "HP ${engine.bunkerHp}/${engine.maxBunkerHp} -> $nextHp/${engine.maxBunkerHp}  |  Breach L:${engine.leftLandedCount} R:${engine.rightLandedCount}", upgradeCard2.x + 26f, upgradeCard2.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT_LONG, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, cachedLcRepairStat, upgradeCard2.x + 26f, upgradeCard2.y + 34f, TacticalUiTokens.MENU_UPGRADE_STAT_LONG, GameUiPalette.TEXT_SECONDARY)
 
-        val nextWaveHint = if (engine.wave + 1 == TacticalEngine.SAPPER_START_WAVE) {
-            "Wave 04 incoming: Watch for Sapper rushers!"
-        } else {
-            "Tap an upgrade card to launch Wave ${pad2(engine.wave + 1)}"
-        }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, nextWaveHint, 270f, 216f, TacticalUiTokens.MENU_HINT, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedLcNextWaveHint, 270f, 216f, TacticalUiTokens.MENU_HINT, GameUiPalette.TEXT_SECONDARY)
         batch.end()
     }
 
@@ -697,14 +797,24 @@ class TacticalHudAndModals(
         )
         shapes.end()
 
+        if (engine.score != lastGoScore || engine.highScore != lastGoBest) {
+            lastGoScore = engine.score
+            lastGoBest = engine.highScore
+            cachedGoScoreText = "SCORE ${pad5(lastGoScore)}  |  BEST ${pad5(lastGoBest)}"
+        }
+        if (engine.wavesCleared != lastGoWavesCleared) {
+            lastGoWavesCleared = engine.wavesCleared
+            cachedGoWavesText = "WAVES CLEARED: ${pad2(lastGoWavesCleared)}"
+        }
+
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "GAME OVER", 270f, 652f, TacticalUiTokens.MENU_TITLE_LARGE, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "GAME OVER", 270f, 656f, TacticalUiTokens.MENU_TITLE_LARGE, GameUiPalette.ACCENT_DANGER)
         if (engine.isNewBest) {
             GameUiPrimitives.drawCenteredText(batch, font, layout, "NEW BEST!", newBestPill.centerX, newBestPill.centerY, TacticalUiTokens.MENU_PILL, GameUiPalette.DARK_INK)
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SCORE ${pad5(engine.score)}  |  BEST ${pad5(engine.highScore)}", 270f, 558f, TacticalUiTokens.MENU_STAT_PRIMARY, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "WAVES CLEARED: ${pad2(engine.wavesCleared)}", 270f, 520f, TacticalUiTokens.MENU_STAT_SECONDARY, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, engine.endReason.ifEmpty { "SECTOR OVERRUN" }, 270f, 482f, TacticalUiTokens.MENU_STAT_REASON, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedGoScoreText, 270f, 554f, TacticalUiTokens.MENU_STAT_PRIMARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedGoWavesText, 270f, 516f, TacticalUiTokens.MENU_STAT_SECONDARY, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, engine.endReason.ifEmpty { "SECTOR OVERRUN" }, 270f, 478f, TacticalUiTokens.MENU_STAT_REASON, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "PLAY AGAIN", gameOverPlayAgainBtn.centerX, gameOverPlayAgainBtn.centerY, TacticalUiTokens.MENU_CTA_PRIMARY_COMPACT, GameUiPalette.DARK_INK)
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "SETTINGS", setStartX + iconD + iconGap, gameOverSettingsBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "MAIN MENU", menuStartX + iconD + iconGap, gameOverMenuBtn.centerY, TacticalUiTokens.MENU_CTA_COMPACT, GameUiPalette.TEXT_PRIMARY)
@@ -738,8 +848,19 @@ class TacticalHudAndModals(
         val toggleCx = ParatrooperUiControls.SETTINGS_TOGGLE_CENTER_X
 
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        // Top-right Close (X) vector icon button
-        drawSecondaryButton(shapes, settingsCloseBtn, radius = 12f)
+        // Top-right Close (X) vector icon button (64x64u hit rect with sleek 52x52u visual chrome)
+        val closePad = 6f
+        GameUiPrimitives.drawOutlinedRoundedRect(
+            shapes = shapes,
+            x = settingsCloseBtn.x + closePad,
+            y = settingsCloseBtn.y + closePad,
+            w = settingsCloseBtn.w - closePad * 2f,
+            h = settingsCloseBtn.h - closePad * 2f,
+            radius = 12f,
+            borderWidth = 1.2f,
+            borderColor = GameUiPalette.BORDER_SUBTLE,
+            fillColor = GameUiPalette.SURFACE_ELEVATED,
+        )
         GameUiPrimitives.drawCloseIcon(shapes, settingsCloseBtn.centerX, settingsCloseBtn.centerY, GameUiPalette.TEXT_PRIMARY, scale = 1.0f)
 
         // Option A grouped tonal cards (surfaceContainerLow + 1.2u border)
@@ -788,10 +909,12 @@ class TacticalHudAndModals(
 
         // Inset row dividers
         shapes.color = GameUiPalette.BORDER_SUBTLE
-        shapes.rect(96f, 698f, 348f, 1.2f)
-        shapes.rect(96f, 546f, 348f, 1.2f)
-        shapes.rect(96f, 298f, 348f, 1.2f)
-        shapes.rect(96f, 242f, 348f, 1.2f)
+        shapes.rect(96f, 682f, 348f, 1.2f)
+        shapes.rect(96f, 520f, 348f, 1.2f)
+        if (buildInfo.showRateApp) {
+            shapes.rect(96f, 276f, 348f, 1.2f)
+        }
+        shapes.rect(96f, 212f, 348f, 1.2f)
 
         // Real tactile pill toggle switches (non-color-only state cues)
         GameUiPrimitives.drawToggleSwitch(shapes, toggleCx, settingsSoundRow.centerY, soundEnabled, GameUiPalette.ACCENT_SUCCESS)
@@ -799,9 +922,11 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawToggleSwitch(shapes, toggleCx, settingsMotionRow.centerY, effectiveReduced, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawToggleSwitch(shapes, toggleCx, settingsFpsRow.centerY, showFps, GameUiPalette.ACCENT_PRIMARY)
 
-        // Rate Us star + chevron icons
-        GameUiPrimitives.drawStarIcon(shapes, 412f, settingsRateRow.centerY, 8.5f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawChevronRightIcon(shapes, 434f, settingsRateRow.centerY, GameUiPalette.TEXT_SECONDARY)
+        // Rate Us star + chevron icons (shown only when a valid store link is configured)
+        if (buildInfo.showRateApp) {
+            GameUiPrimitives.drawStarIcon(shapes, 412f, settingsRateRow.centerY, 8.5f, GameUiPalette.ACCENT_WARN)
+            GameUiPrimitives.drawChevronRightIcon(shapes, 434f, settingsRateRow.centerY, GameUiPalette.TEXT_SECONDARY)
+        }
 
         // Bottom DONE primary CTA
         GameUiPrimitives.drawButtonFilled(shapes, settingsDoneBtn, GameUiPalette.ACCENT_PRIMARY, TacticalUiTokens.RADIUS_MD)
@@ -811,27 +936,27 @@ class TacticalHudAndModals(
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "SETTINGS", 84f, settingsCloseBtn.centerY, TacticalUiTokens.SETTINGS_HEADER, GameUiPalette.TEXT_PRIMARY)
 
         // Section 1: AUDIO & FEEDBACK
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "AUDIO & FEEDBACK", 84f, 771f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "AUDIO & FEEDBACK", 84f, 762f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Sound Effects", labelX, settingsSoundRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Haptics", labelX, settingsHapticsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
 
         // Section 2: ACCESSIBILITY & DISPLAY
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ACCESSIBILITY & DISPLAY", 84f, 619f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ACCESSIBILITY & DISPLAY", 84f, 600f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
         val motionLabel = if (systemReducedMotion) "Reduced Motion (OS)" else "Reduced Motion"
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, motionLabel, labelX, settingsMotionRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Show FPS Counter", labelX, settingsFpsRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
 
         // Section 3: ABOUT & DATA
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ABOUT & DATA", 84f, 467f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "ABOUT & DATA", 84f, 438f, TacticalUiTokens.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
         val aboutLogo = loadHappyPuppyLogoIfAvailable()
         if (aboutLogo != null) {
             val aspect = aboutLogo.width.toFloat() / aboutLogo.height.coerceAtLeast(1).toFloat()
             val logoW = 64f
             val logoH = logoW / aspect
             batch.setColor(1f, 1f, 1f, 1f)
-            batch.draw(aboutLogo, 384f, 390f, logoW, logoH)
+            batch.draw(aboutLogo, 384f, 362f, logoW, logoH)
         }
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Paratrooper", 98f, 426f, TacticalUiTokens.SETTINGS_APP_TITLE, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Paratrooper", 98f, 398f, TacticalUiTokens.SETTINGS_APP_TITLE, GameUiPalette.TEXT_PRIMARY)
         val versionMaxW = versionPillRect.w - 16f
         font.data.setScale(TacticalUiTokens.SETTINGS_VERSION_PILL * GameUiPrimitives.fontUnitScale)
         layout.setText(font, versionPillText)
@@ -851,9 +976,11 @@ class TacticalHudAndModals(
             TacticalUiTokens.SETTINGS_TRUST_PILL
         }
         GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, trustPillRect.centerX, trustPillRect.centerY, trustScale, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Happy Puppy Apps", 98f, 317f, TacticalUiTokens.SETTINGS_COLOPHON, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Rate Us", 98f, settingsRateRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawRightCenteredText(batch, font, layout, buildInfo.storeLabel, 394f, settingsRateRow.centerY, TacticalUiTokens.SETTINGS_STORE_LABEL, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Happy Puppy Apps", 98f, 294f, TacticalUiTokens.SETTINGS_COLOPHON, GameUiPalette.TEXT_SECONDARY)
+        if (buildInfo.showRateApp) {
+            GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Rate Us", 98f, settingsRateRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawRightCenteredText(batch, font, layout, buildInfo.storeLabel, 394f, settingsRateRow.centerY, TacticalUiTokens.SETTINGS_STORE_LABEL, GameUiPalette.TEXT_SECONDARY)
+        }
         GameUiPrimitives.drawLeftCenteredText(batch, font, layout, "Reset High Score", 98f, settingsResetBestRow.centerY, TacticalUiTokens.SETTINGS_ROW_LABEL, GameUiPalette.ACCENT_DANGER)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", settingsDoneBtn.centerX, settingsDoneBtn.centerY, TacticalUiTokens.SETTINGS_DONE_CTA, GameUiPalette.DARK_INK)
@@ -918,6 +1045,40 @@ class TacticalHudAndModals(
         }
     }
 
+    private fun refreshCachedLevelCompleteStrings(engine: TacticalEngine) {
+        if (engine.wave != lastLcWave) {
+            lastLcWave = engine.wave
+            cachedLcTitle = "WAVE ${pad2(lastLcWave)} CLEARED"
+            cachedLcNextWaveHint = if (lastLcWave + 1 == TacticalEngine.SAPPER_START_WAVE) {
+                "Wave 04 incoming: Watch for Sapper rushers!"
+            } else {
+                "Tap an upgrade card to launch Wave ${pad2(lastLcWave + 1)}"
+            }
+        }
+        if (engine.rapidLoaderStacks != lastLcRapid) {
+            lastLcRapid = engine.rapidLoaderStacks
+            cachedLcRapidStat = "Lv.$lastLcRapid -> Lv.${lastLcRapid + 1}"
+        }
+        val flakCdTenths = (engine.effectiveFlakCooldown * 10f).roundToInt()
+        if (engine.wideFlakStacks != lastLcWide || flakCdTenths != lastLcFlakCdTenths) {
+            lastLcWide = engine.wideFlakStacks
+            lastLcFlakCdTenths = flakCdTenths
+            cachedLcFlakStat = "Lv.$lastLcWide  |  CD ${flakCdTenths / 10}.${flakCdTenths % 10}s"
+        }
+        if (engine.bunkerHp != lastLcBunkerHp ||
+            engine.maxBunkerHp != lastLcMaxBunkerHp ||
+            engine.leftLandedCount != lastLcLeftLanded ||
+            engine.rightLandedCount != lastLcRightLanded
+        ) {
+            lastLcBunkerHp = engine.bunkerHp
+            lastLcMaxBunkerHp = engine.maxBunkerHp
+            lastLcLeftLanded = engine.leftLandedCount
+            lastLcRightLanded = engine.rightLandedCount
+            val nextHp = minOf(lastLcMaxBunkerHp, lastLcBunkerHp + 1)
+            cachedLcRepairStat = "HP $lastLcBunkerHp/$lastLcMaxBunkerHp -> $nextHp/$lastLcMaxBunkerHp  |  Breach L:$lastLcLeftLanded R:$lastLcRightLanded"
+        }
+    }
+
     private fun drawThickCircleProgressArc(
         shapes: ShapeRenderer,
         cx: Float,
@@ -973,8 +1134,8 @@ class TacticalHudAndModals(
         val subtitleY = cy - 200f
         val barW = 200f
         val barH = 4f
-        val barY = visibleBottomY + 92f
-        val skipHintY = visibleBottomY + 62f
+        val barY = splashBarY
+        val skipHintY = splashSkipHintY
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -1116,8 +1277,4 @@ class TacticalHudAndModals(
 
     private fun pad5(value: Int): String = value.coerceIn(0, 99999).toString().padStart(5, '0')
     private fun pad2(value: Int): String = value.coerceIn(0, 99).toString().padStart(2, '0')
-    private fun formatTenths(value: Float): String {
-        val tenths = (value * 10f).roundToInt()
-        return "${tenths / 10}.${tenths % 10}"
-    }
 }

@@ -63,20 +63,20 @@ object ParatrooperUiControls {
     const val ICON_GAP_STANDARD: Float = 8f
     const val ICON_GAP_COMPACT: Float = 6f
 
-    // HUD top-right utility controls (positioned relative to hudBottomY = 828f default)
-    const val DEFAULT_HUD_BOTTOM_Y: Float = 828f
+    // HUD top-right utility controls (positioned relative to hudBottomY = 820f default)
+    const val DEFAULT_HUD_BOTTOM_Y: Float = 820f
 
     val allControls: List<UiIconControlSpec> = listOf(
-        // Top HUD (Tier 1 icon-only)
+        // Top HUD (Tier 1 icon-only, 64x64u hit targets with 12u gap)
         UiIconControlSpec(
             id = "hud_sound_toggle",
             contentDescription = "Toggle sound effects",
             tier = ControlTier.ICON_ONLY,
             glyph = IconGlyph.SPEAKER,
-            x = 414f,
-            y = DEFAULT_HUD_BOTTOM_Y + 46f,
-            w = 50f,
-            h = 48f,
+            x = 392f,
+            y = DEFAULT_HUD_BOTTOM_Y + 40f,
+            w = 64f,
+            h = 64f,
             screenGroup = "hud",
         ),
         UiIconControlSpec(
@@ -84,10 +84,10 @@ object ParatrooperUiControls {
             contentDescription = "Pause or resume game",
             tier = ControlTier.ICON_ONLY,
             glyph = IconGlyph.PAUSE,
-            x = 474f,
-            y = DEFAULT_HUD_BOTTOM_Y + 46f,
-            w = 50f,
-            h = 48f,
+            x = 468f,
+            y = DEFAULT_HUD_BOTTOM_Y + 40f,
+            w = 64f,
+            h = 64f,
             screenGroup = "hud",
         ),
 
@@ -98,9 +98,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.SETTINGS_GEAR,
             x = 108f,
-            y = 268f,
+            y = 236f,
             w = 324f,
-            h = 50f,
+            h = 64f,
             screenGroup = "ready",
         ),
 
@@ -111,9 +111,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.SETTINGS_GEAR,
             x = 108f,
-            y = 428f,
+            y = 368f,
             w = 324f,
-            h = 50f,
+            h = 64f,
             screenGroup = "paused",
         ),
         UiIconControlSpec(
@@ -122,9 +122,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.RESTART,
             x = 108f,
-            y = 362f,
+            y = 290f,
             w = 324f,
-            h = 50f,
+            h = 64f,
             screenGroup = "paused",
         ),
         UiIconControlSpec(
@@ -133,9 +133,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.HOME,
             x = 108f,
-            y = 296f,
+            y = 212f,
             w = 324f,
-            h = 50f,
+            h = 64f,
             screenGroup = "paused",
         ),
 
@@ -146,9 +146,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.SETTINGS_GEAR,
             x = 108f,
-            y = 288f,
+            y = 224f,
             w = 154f,
-            h = 50f,
+            h = 64f,
             screenGroup = "game_over",
         ),
         UiIconControlSpec(
@@ -157,9 +157,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.HOME,
             x = 278f,
-            y = 288f,
+            y = 224f,
             w = 154f,
-            h = 50f,
+            h = 64f,
             screenGroup = "game_over",
         ),
 
@@ -169,10 +169,10 @@ object ParatrooperUiControls {
             contentDescription = "Close settings",
             tier = ControlTier.ICON_ONLY,
             glyph = IconGlyph.CLOSE,
-            x = 414f,
-            y = 792f,
-            w = 48f,
-            h = 48f,
+            x = 396f,
+            y = 796f,
+            w = 64f,
+            h = 64f,
             screenGroup = "settings",
         ),
         UiIconControlSpec(
@@ -181,9 +181,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.SPEAKER,
             x = 80f,
-            y = 698f,
+            y = 682f,
             w = 380f,
-            h = 56f,
+            h = 64f,
             screenGroup = "settings",
         ),
         UiIconControlSpec(
@@ -192,9 +192,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.HAPTICS,
             x = 80f,
-            y = 642f,
+            y = 618f,
             w = 380f,
-            h = 56f,
+            h = 64f,
             screenGroup = "settings",
         ),
         UiIconControlSpec(
@@ -203,9 +203,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.MOTION,
             x = 80f,
-            y = 546f,
+            y = 520f,
             w = 380f,
-            h = 56f,
+            h = 64f,
             screenGroup = "settings",
         ),
         UiIconControlSpec(
@@ -214,9 +214,9 @@ object ParatrooperUiControls {
             tier = ControlTier.ICON_AND_LABEL,
             glyph = IconGlyph.FPS_GAUGE,
             x = 80f,
-            y = 490f,
+            y = 456f,
             w = 380f,
-            h = 56f,
+            h = 64f,
             screenGroup = "settings",
         ),
     )

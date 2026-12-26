@@ -9,15 +9,20 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.happypuppy.paratrooper.ui.AppBuildInfo
+import com.happypuppy.paratrooper.ui.SafeInsetsPx
 
 class AndroidLauncher : AndroidApplication() {
     @Volatile
     private var firstFrameRendered: Boolean = false
+
+    @Volatile
+    private var safeInsetsPx: SafeInsetsPx = SafeInsetsPx()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -32,14 +37,58 @@ class AndroidLauncher : AndroidApplication() {
             useCompass = false
             useImmersiveMode = false
         }
-        initialize(
-            ParatrooperTacticalGdxGame(
-                buildInfo = readBuildInfo(),
-                onRateApp = { openPlayStore() },
-                onFirstFrameRendered = { firstFrameRendered = true },
-            ),
-            config,
+        val game = ParatrooperTacticalGdxGame(
+            buildInfo = readBuildInfo(),
+            onRateApp = { openPlayStore() },
+            onFirstFrameRendered = { firstFrameRendered = true },
+            safeInsetsPxProvider = { safeInsetsPx },
         )
+        initialize(game, config)
+        installWindowInsetsListener(game)
+    }
+
+    private fun installWindowInsetsListener(game: ParatrooperTacticalGdxGame) {
+        val decor = window.decorView
+        decor.setOnApplyWindowInsetsListener { view, insets ->
+            val extracted = extractSafeInsets(insets)
+            if (extracted != safeInsetsPx) {
+                safeInsetsPx = extracted
+                game.notifySafeInsetsChanged()
+            }
+            view.onApplyWindowInsets(insets)
+        }
+        decor.requestApplyInsets()
+    }
+
+    private fun extractSafeInsets(insets: WindowInsets): SafeInsetsPx {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val barsAndCutout = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            SafeInsetsPx(
+                top = barsAndCutout.top.toFloat(),
+                bottom = barsAndCutout.bottom.toFloat(),
+                left = barsAndCutout.left.toFloat(),
+                right = barsAndCutout.right.toFloat(),
+            )
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val cutout = insets.displayCutout
+            @Suppress("DEPRECATION")
+            SafeInsetsPx(
+                top = maxOf(insets.systemWindowInsetTop, cutout?.safeInsetTop ?: 0).toFloat(),
+                bottom = maxOf(insets.systemWindowInsetBottom, cutout?.safeInsetBottom ?: 0).toFloat(),
+                left = maxOf(insets.systemWindowInsetLeft, cutout?.safeInsetLeft ?: 0).toFloat(),
+                right = maxOf(insets.systemWindowInsetRight, cutout?.safeInsetRight ?: 0).toFloat(),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            SafeInsetsPx(
+                top = insets.systemWindowInsetTop.toFloat(),
+                bottom = insets.systemWindowInsetBottom.toFloat(),
+                left = insets.systemWindowInsetLeft.toFloat(),
+                right = insets.systemWindowInsetRight.toFloat(),
+            )
+        }
     }
 
     private fun configureEdgeToEdgeDarkSystemBars() {
